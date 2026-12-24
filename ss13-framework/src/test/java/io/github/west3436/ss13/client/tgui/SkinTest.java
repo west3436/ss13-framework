@@ -13,7 +13,21 @@ import org.junit.jupiter.api.Test;
 class SkinTest {
     private static final Skin SKIN = new Skin(new WindowSkin(
             Map.of(),
-            Map.of(Text.TITLE, 0xFF111111, Text.LABEL, 0xFF222222, Text.TEXT, 0xFF333333, Text.BUTTON, 0xFF444444)));
+            Map.of(
+                    Text.TITLE,
+                    0xFF111111,
+                    Text.LABEL,
+                    0xFF222222,
+                    Text.TEXT,
+                    0xFF333333,
+                    Text.BUTTON,
+                    0xFF444444,
+                    Text.GOOD,
+                    0xFF555555,
+                    Text.AVERAGE,
+                    0xFF666666,
+                    Text.BAD,
+                    0xFF777777)));
 
     @Test
     void plain_text_takes_the_skins_colour_and_keeps_its_opacity() {
@@ -27,8 +41,15 @@ class SkinTest {
     }
 
     @Test
-    void a_colour_that_says_something_is_kept() {
-        for (int colour : new int[] {Ui.GOOD, Ui.AVERAGE, Ui.BAD, Ui.BLUE, Ui.ORANGE, Ui.BLACK}) {
+    void a_state_has_a_colour_of_its_own() {
+        assertEquals(0xFF555555, SKIN.text(Ui.GOOD, Text.TEXT));
+        assertEquals(0xFF666666, SKIN.text(Ui.AVERAGE, Text.TEXT));
+        assertEquals(0xFF777777, SKIN.text(Ui.BAD, Text.TEXT));
+    }
+
+    @Test
+    void any_other_colour_is_kept() {
+        for (int colour : new int[] {Ui.BLUE, Ui.ORANGE, Ui.TEAL, Ui.BLACK, 0x80123456}) {
             assertEquals(colour, SKIN.text(colour, Text.TEXT));
         }
     }
@@ -37,6 +58,7 @@ class SkinTest {
     void text_keeps_tguis_colour_without_a_skin_or_in_one_that_gives_none() {
         assertEquals(Ui.WHITE, Skin.NONE.text(Ui.WHITE, Text.TEXT));
         assertEquals(Ui.LABEL, new Skin(new WindowSkin(Map.of(), Map.of())).text(Ui.LABEL, Text.TEXT));
+        assertEquals(Ui.BAD, new Skin(new WindowSkin(Map.of(), Map.of())).text(Ui.BAD, Text.TEXT));
     }
 
     @Test

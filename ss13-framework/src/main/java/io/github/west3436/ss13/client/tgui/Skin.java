@@ -82,22 +82,21 @@ record Skin(@Nullable WindowSkin skin) {
 
     /**
      * The colour of something written on the window: the skin's for its kind, as opaque as TGUI has it,
-     * so dimmed text stays dimmed. A colour that says something, such as a warning's, is kept.
+     * so dimmed text stays dimmed. A colour that is none of TGUI's text colours is kept.
      *
      * @param colour TGUI's colour, ARGB
      * @param plain what it is if it's in TGUI's white
      */
     int text(int colour, Text plain) {
-        int rgb = colour & RGB;
-        Text kind;
-        if (rgb == RGB || rgb == (Ui.TAB_ON_TEXT & RGB)) {
-            kind = plain;
-        } else if (rgb == (Ui.LABEL & RGB)) {
-            kind = Text.LABEL;
-        } else {
-            return colour;
-        }
-        Integer own = skin == null ? null : skin.textColors().get(kind);
+        Text kind = switch (colour | ~RGB) {
+            case Ui.WHITE, Ui.TAB_ON_TEXT -> plain;
+            case Ui.LABEL -> Text.LABEL;
+            case Ui.GOOD -> Text.GOOD;
+            case Ui.AVERAGE -> Text.AVERAGE;
+            case Ui.BAD -> Text.BAD;
+            default -> null;
+        };
+        Integer own = skin == null || kind == null ? null : skin.textColors().get(kind);
         return own == null ? colour : colour & ~RGB | own & RGB;
     }
 }

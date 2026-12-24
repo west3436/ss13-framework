@@ -69,7 +69,7 @@ public record WindowSkin(Map<Part, ResourceLocation> textures, Map<Text, Integer
         }
     }
 
-    /** A kind of text that can have a colour. Text whose colour says something, such as a warning's, keeps it. */
+    /** A kind of text that can have a colour. Any other, such as a gas's own, keeps what the window gives it. */
     public enum Text implements StringRepresentable {
         /** The window's title, and the marks of the buttons beside it. */
         TITLE("title"),
@@ -78,7 +78,13 @@ public record WindowSkin(Map<Part, ResourceLocation> textures, Map<Text, Integer
         /** Values, and any other plain text on the window. */
         TEXT("text"),
         /** What a button with a texture says. */
-        BUTTON("button");
+        BUTTON("button"),
+        /** A state that is fine. TGUI's green is too light to read on a light window, as are the next two. */
+        GOOD("good"),
+        /** A state to look at, in TGUI's orange. */
+        AVERAGE("average"),
+        /** A state that is wrong, in TGUI's red. */
+        BAD("bad");
 
         static final Codec<Text> CODEC = StringRepresentable.fromEnum(Text::values);
 

@@ -40,6 +40,8 @@ public final class WindowSkinTests {
                         Map.of(
                                 Part.WINDOW,
                                 ResourceLocation.withDefaultNamespace("recipe_book/overlay_recipe"),
+                                Part.SECTION,
+                                ResourceLocation.withDefaultNamespace("recipe_book/overlay_recipe"),
                                 Part.SLOT,
                                 ResourceLocation.withDefaultNamespace("container/slot"),
                                 Part.BUTTON,
@@ -53,8 +55,12 @@ public final class WindowSkinTests {
                                 0xFF505050,
                                 Text.TEXT,
                                 0xFF202020,
-                                Text.BUTTON,
-                                0xFFFFFFFF)),
+                                Text.GOOD,
+                                0xFF2E6A00,
+                                Text.AVERAGE,
+                                0xFF8A4500,
+                                Text.BAD,
+                                0xFFB00000)),
                 "the skin");
         helper.assertFalse(skins.containsKey(window("test_left_out")), "a file whose condition fails loaded");
         helper.assertFalse(skins.containsKey(window("test_unknown_part")), "an invalid file loaded");

@@ -1,6 +1,7 @@
 {
   "textures": {
     "window": "minecraft:recipe_book/overlay_recipe",
+    "section": "minecraft:recipe_book/overlay_recipe",
     "slot": "minecraft:container/slot",
     "button": "minecraft:widget/button",
     "button_hovered": "minecraft:widget/button_highlighted"
@@ -9,6 +10,8 @@
     "title": "#404040",
     "label": "#505050",
     "text": "#202020",
-    "button": "#FFFFFF"
+    "good": "#2E6A00",
+    "average": "#8A4500",
+    "bad": "#B00000"
   }
 }

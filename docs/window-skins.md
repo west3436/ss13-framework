@@ -25,7 +25,10 @@ Minecraft never sends a datapack's files to players, so everyone who should see 
     "title": "#404040",
     "label": "#606060",
     "text": "#202020",
-    "button": "#FFFFFF"
+    "button": "#FFFFFF",
+    "good": "#2E6A00",
+    "average": "#8A4500",
+    "bad": "#B00000"
   }
 }
 ```
@@ -54,8 +57,9 @@ A greyed-out button shows its texture at half strength. Checkboxes, tabs, bars, 
 | `label` | The names of rows |
 | `text` | Values and other plain text on the window |
 | `button` | Text on a button that has a texture |
+| `good`, `average`, `bad` | States and warnings, which are green, orange and red |
 
-Colours with a meaning, such as a warning's, can't be changed.
+TGUI's colours are made for a dark window. On a light one, set them all, and make `good`, `average` and `bad` darker shades that players still take for green, orange and red. Other colours, such as a gas's own, can't be changed.
 
 `/reload` applies a changed datapack. A file with a mistake is skipped, and the log names the file and the field.
 
@@ -75,11 +79,19 @@ Minecraft's own sprites work too, and need no resource pack. This makes a window
 {
   "textures": {
     "window": "minecraft:recipe_book/overlay_recipe",
+    "section": "minecraft:recipe_book/overlay_recipe",
     "slot": "minecraft:container/slot",
     "button": "minecraft:widget/button",
     "button_hovered": "minecraft:widget/button_highlighted"
   },
-  "text_colors": { "title": "#404040", "label": "#505050", "text": "#202020" }
+  "text_colors": {
+    "title": "#404040",
+    "label": "#505050",
+    "text": "#202020",
+    "good": "#2E6A00",
+    "average": "#8A4500",
+    "bad": "#B00000"
+  }
 }
 ```
 
