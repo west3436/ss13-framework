@@ -11,6 +11,7 @@ import io.github.west3436.ss13.registry.FrameworkBlocks;
 import io.github.west3436.ss13.registry.FrameworkComponents;
 import io.github.west3436.ss13.registry.FrameworkCreativeTab;
 import io.github.west3436.ss13.registry.FrameworkItems;
+import io.github.west3436.ss13.window.WindowSkins;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -37,5 +38,6 @@ public final class Ss13Framework {
         Devices.register(modBus, NeoForge.EVENT_BUS);
         FrameworkAreas.register(NeoForge.EVENT_BUS);
         PresetService.register(NeoForge.EVENT_BUS);
+        WindowSkins.register(modBus, NeoForge.EVENT_BUS);
     }
 }

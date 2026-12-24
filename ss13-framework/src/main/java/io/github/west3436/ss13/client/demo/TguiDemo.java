@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -17,8 +18,10 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 /**
  * A look at the TGUI kit in a development client, with nothing else installed: the client command
  * {@code /ss13_framework tgui window} opens a window of every control, and {@code /ss13_framework
- * tgui device} a device window with a label, slots and the player's inventory. Neither talks to the
- * server. A released jar registers neither.
+ * tgui device} a device window with a label, slots and the player's inventory. {@code /ss13_framework
+ * tgui skin} opens the device window again as a datapack skins it: the GameTests' {@code
+ * demo_skin.json}, which uses the game's own textures. None of them talks to the server. A released
+ * jar registers none.
  */
 @EventBusSubscriber(modid = FrameworkApi.MOD_ID, value = Dist.CLIENT)
 public final class TguiDemo {
@@ -38,16 +41,21 @@ public final class TguiDemo {
         dispatcher.register(Commands.literal(FrameworkApi.MOD_ID)
                 .then(Commands.literal("tgui")
                         .then(Commands.literal("window").executes(context -> open(DemoWindow::new)))
-                        .then(Commands.literal("device").executes(context -> open(TguiDemo::device)))));
+                        .then(Commands.literal("device").executes(context -> open(() -> device("demo_device"))))
+                        .then(Commands.literal("skin").executes(context -> open(() -> device("demo_skin"))))));
     }
 
-    private static Screen device() {
+    /** The device window, under the id a datapack skins it by. */
+    private static Screen device(String id) {
         if (!labelsAdded) {
             labelsAdded = true;
             TguiScreen.addLabels(new DemoLabels());
         }
         Minecraft minecraft = Minecraft.getInstance();
-        return new DemoScreen(new DemoMenu(minecraft.player.getInventory()), minecraft.player.getInventory());
+        return new DemoScreen(
+                new DemoMenu(minecraft.player.getInventory()),
+                minecraft.player.getInventory(),
+                ResourceLocation.fromNamespaceAndPath(FrameworkApi.MOD_ID, id));
     }
 
     /** Opens a screen once the chat that ran the command has closed. */

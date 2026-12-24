@@ -4,7 +4,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import org.jetbrains.annotations.Nullable;
 
 /** A window in the TGUI look with no menu behind it: what {@link TguiScreen} is for a device. */
 public abstract class TguiWindow extends Screen {
@@ -14,6 +16,14 @@ public abstract class TguiWindow extends Screen {
     protected TguiWindow(Component title, int width) {
         super(title);
         this.windowWidth = width;
+    }
+
+    /**
+     * The id a datapack skins the window by ({@link io.github.west3436.ss13.window.WindowSkin}): with no
+     * menu to take one from, a window has none, and can't be skinned, unless it says so here.
+     */
+    protected @Nullable ResourceLocation windowId() {
+        return null;
     }
 
     /** The window's title this frame. */
@@ -38,7 +48,8 @@ public abstract class TguiWindow extends Screen {
                 font,
                 mouseX,
                 mouseY,
-                minecraft == null ? 1 : (int) minecraft.getWindow().getGuiScale());
+                minecraft == null ? 1 : (int) minecraft.getWindow().getGuiScale(),
+                windowId());
         ui.window(left, top, windowWidth, h, windowTitle(), Ui.GOOD, this::onClose);
         draw(
                 ui,

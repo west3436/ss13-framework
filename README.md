@@ -109,6 +109,10 @@ The API project applies `io.github.west3436.ss13.api` after `net.neoforged.modde
 
 Each file's header shows how a mod calls it. The framework's own [`ci.yml`](.github/workflows/ci.yml), [`release.yml`](.github/workflows/release.yml) and [`publish.yml`](.github/workflows/publish.yml) call them the same way.
 
+## Window skins
+
+A datapack can give the TGUI windows of all three mods its own textures and text colours: see [docs/window-skins.md](docs/window-skins.md).
+
 ## Goals
 
 - **One owner for shared items.** Machine frames, circuit boards, stock parts and tools are registered once, not by each mod.

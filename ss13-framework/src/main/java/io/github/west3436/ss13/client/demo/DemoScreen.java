@@ -4,6 +4,7 @@ import io.github.west3436.ss13.client.tgui.DeviceParts;
 import io.github.west3436.ss13.client.tgui.TguiScreen;
 import io.github.west3436.ss13.client.tgui.Ui;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -16,11 +17,18 @@ import net.minecraft.world.item.Items;
 final class DemoScreen extends TguiScreen<DemoMenu> {
     private static final int WIDTH = 176;
 
+    private final ResourceLocation id;
     private int redstone;
     private boolean on = true;
 
-    DemoScreen(DemoMenu menu, Inventory inventory) {
+    DemoScreen(DemoMenu menu, Inventory inventory, ResourceLocation id) {
         super(menu, inventory, Component.literal("Demo device"), WIDTH, heightWithInventory(DemoMenu.INVENTORY_Y));
+        this.id = id;
+    }
+
+    @Override
+    protected ResourceLocation windowId() {
+        return id;
     }
 
     @Override

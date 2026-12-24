@@ -6,7 +6,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -22,6 +24,9 @@ import org.jetbrains.annotations.Nullable;
  * {@linkplain WindowLabels#takes takes}, shows the label in its title bar, where a player can type
  * one ({@link TitleLabel}). That is sent as text, which the server cleans and checks as it checks a
  * button.
+ *
+ * <p>A datapack can give the window textures and text colours of its own, by its {@linkplain #windowId
+ * id}; see {@link io.github.west3436.ss13.window.WindowSkin}.
  *
  * <p>A mod registers its screens as it would any container screen, in {@code
  * RegisterMenuScreensEvent}.
@@ -40,10 +45,13 @@ public abstract class TguiScreen<M extends AbstractContainerMenu> extends Abstra
     /** The title bar of a device that takes a label; null for any other window. */
     private final @Nullable TitleLabel label;
 
+    private final @Nullable ResourceLocation menuId;
+
     protected TguiScreen(M menu, Inventory inventory, Component title, int width, int height) {
         super(menu, inventory, title);
         imageWidth = width;
         imageHeight = height;
+        menuId = menuId(menu);
         label = LABELS.stream()
                 .filter(labels -> labels.takes(menu))
                 .findFirst()
@@ -57,6 +65,20 @@ public abstract class TguiScreen<M extends AbstractContainerMenu> extends Abstra
      */
     public static void addLabels(WindowLabels labels) {
         LABELS.add(Objects.requireNonNull(labels, "labels"));
+    }
+
+    /** A menu's id; null for one with no type, such as one that lives on the client alone. */
+    private static @Nullable ResourceLocation menuId(AbstractContainerMenu menu) {
+        try {
+            return BuiltInRegistries.MENU.getKey(menu.getType());
+        } catch (UnsupportedOperationException noType) {
+            return null;
+        }
+    }
+
+    /** The id a datapack skins the window by: its menu's. Null for a window that can't be skinned. */
+    protected @Nullable ResourceLocation windowId() {
+        return menuId;
     }
 
     /** Whether the player may label the device: a spectator may look, and nothing more. */
@@ -122,7 +144,8 @@ public abstract class TguiScreen<M extends AbstractContainerMenu> extends Abstra
                 font,
                 mouseX,
                 mouseY,
-                minecraft == null ? 1 : (int) minecraft.getWindow().getGuiScale());
+                minecraft == null ? 1 : (int) minecraft.getWindow().getGuiScale(),
+                windowId());
         if (label == null) {
             ui.window(leftPos, topPos, imageWidth, imageHeight, title, eyeColour(), this::onClose);
         } else {
