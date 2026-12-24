@@ -1,0 +1,14 @@
+{
+  "textures": {
+    "window": "minecraft:recipe_book/overlay_recipe",
+    "slot": "minecraft:container/slot",
+    "button": "minecraft:widget/button",
+    "button_hovered": "minecraft:widget/button_highlighted"
+  },
+  "text_colors": {
+    "title": "#404040",
+    "label": "#505050",
+    "text": "#202020",
+    "button": "#FFFFFF"
+  }
+}

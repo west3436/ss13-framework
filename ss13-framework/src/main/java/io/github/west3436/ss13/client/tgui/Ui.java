@@ -2,6 +2,9 @@ package io.github.west3436.ss13.client.tgui;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.west3436.ss13.api.FrameworkApi;
+import io.github.west3436.ss13.window.WindowSkin;
+import io.github.west3436.ss13.window.WindowSkin.Part;
+import io.github.west3436.ss13.window.WindowSkin.Text;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleUnaryOperator;
@@ -15,10 +18,13 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /**
- * Draws the TGUI look in code, with no textures. A screen redraws itself from its state every
+ * Draws the TGUI look in code, with no textures but those a datapack's {@link WindowSkin} gives the
+ * window: a part it skins is drawn with its texture, and text on the window in its colours. What a
+ * window holds, and where, is the same either way. A screen redraws itself from its state every
  * frame, as a TGUI window re-renders, and what can be clicked is whatever was drawn last frame.
  * Positions are in GUI pixels. One GUI pixel is two pixels of TGUI's own 12 px design, so a
  * {@linkplain Face#BODY body} line is 6 GUI pixels and a {@link #ROW row} is 10.
@@ -60,7 +66,7 @@ public final class Ui {
     private static final int NOTICE_STRIPE = 0x1A000000;
     private static final int TAB_ON = 0x66606060;
     private static final int TAB_HOVER = 0x30808080;
-    private static final int TAB_ON_TEXT = 0xFFD9E6F2;
+    static final int TAB_ON_TEXT = 0xFFD9E6F2;
     private static final int CELL = 0x4748739E;
     private static final int CELL_HOVER = 0x8048739E;
     private static final int CELL_OFF = 0x66FFFFFF;
@@ -158,10 +164,17 @@ public final class Ui {
     private int stylesFor;
     private Component tooltip;
     private Object armed;
+    private Skin skin = Skin.NONE;
 
-    /** Starts a frame. */
-    void begin(GuiGraphics graphics, Font font, int mouseX, int mouseY, int guiScale) {
+    /**
+     * Starts a frame.
+     *
+     * @param window the id a datapack skins the window by; null for one it can't
+     */
+    void begin(
+            GuiGraphics graphics, Font font, int mouseX, int mouseY, int guiScale, @Nullable ResourceLocation window) {
         this.g = graphics;
+        this.skin = Skin.of(window);
         this.font = font;
         this.mouseX = mouseX;
         this.mouseY = mouseY;
@@ -233,23 +246,42 @@ public final class Ui {
         return Component.literal(ELLIPSIS);
     }
 
+    // What a window draws goes through these four, which give text on the window its skin's colours. The
+    // write methods below draw in the very colour they get, for text on a ground of its own.
+
     /** Text starting at {@code x}, centred in a line {@code height} tall. */
     public void line(Component text, float x, int top, int height, int colour, Face face) {
-        draw(styled(text, face).getVisualOrderText(), x, top, height, colour, face);
+        write(text, x, top, height, skin.text(colour, Text.TEXT), face);
     }
 
     /** Text ending at {@code right}, centred in a line {@code height} tall. */
     public void lineRight(Component text, float right, int top, int height, int colour, Face face) {
-        line(text, right - width(text, face), top, height, colour, face);
+        writeRight(text, right, top, height, skin.text(colour, Text.TEXT), face);
     }
 
     /** Text centred in a box. */
     public void lineCentred(Component text, int x, int w, int top, int height, int colour, Face face) {
-        line(text, x + (w - width(text, face)) / 2, top, height, colour, face);
+        writeCentred(text, x, w, top, height, skin.text(colour, Text.TEXT), face);
     }
 
     /** Text wrapped to a width, in rows of {@code rowHeight}, starting at {@code top}. */
     public void wrapped(Component text, int x, int top, int w, int rowHeight, int colour, Face face) {
+        writeWrapped(text, x, top, w, rowHeight, skin.text(colour, Text.TEXT), face);
+    }
+
+    private void write(Component text, float x, int top, int height, int colour, Face face) {
+        draw(styled(text, face).getVisualOrderText(), x, top, height, colour, face);
+    }
+
+    private void writeRight(Component text, float right, int top, int height, int colour, Face face) {
+        write(text, right - width(text, face), top, height, colour, face);
+    }
+
+    private void writeCentred(Component text, int x, int w, int top, int height, int colour, Face face) {
+        write(text, x + (w - width(text, face)) / 2, top, height, colour, face);
+    }
+
+    private void writeWrapped(Component text, int x, int top, int w, int rowHeight, int colour, Face face) {
         for (FormattedCharSequence part : font.split(styled(text, face), w)) {
             draw(part, x, top, rowHeight, colour, face);
             top += rowHeight;
@@ -404,8 +436,9 @@ public final class Ui {
         }
         double angle = Math.PI * (1 - Math.max(0, Math.min(1, value / top)));
         float reach = radius - 2;
-        addLine(cx, cy, (float) (cx + reach * Math.cos(angle)), (float) (cy - reach * Math.sin(angle)), 1, WHITE);
-        disc(cx, cy, 1.75f, WHITE);
+        int needle = skin.text(WHITE, Text.TEXT);
+        addLine(cx, cy, (float) (cx + reach * Math.cos(angle)), (float) (cy - reach * Math.sin(angle)), 1, needle);
+        disc(cx, cy, 1.75f, needle);
         g.flush();
     }
 
@@ -447,22 +480,24 @@ public final class Ui {
 
     /** The same with no title, for a window that draws its own in the bar. */
     void frame(int x, int y, int w, int h, int eye, Runnable onClose) {
-        fill(x - 1, y - 1, w + 2, h + 2, WINDOW_EDGE);
-        g.fillGradient(x, y, x + w, y + h, WINDOW_TOP, WINDOW_BOTTOM);
-        fill(x, y, w, TITLE_HEIGHT, TITLE_BAR);
-        box(x, y + TITLE_HEIGHT - HAIRLINE, w, HAIRLINE, SECTION);
+        if (!skin.draw(g, Part.WINDOW, x, y, w, h)) {
+            fill(x - 1, y - 1, w + 2, h + 2, WINDOW_EDGE);
+            g.fillGradient(x, y, x + w, y + h, WINDOW_TOP, WINDOW_BOTTOM);
+            fill(x, y, w, TITLE_HEIGHT, TITLE_BAR);
+            box(x, y + TITLE_HEIGHT - HAIRLINE, w, HAIRLINE, SECTION);
+        }
         eye(x + 11, y + TITLE_HEIGHT / 2f, eye);
         titleButton(x + w - CLOSE_WIDTH, y, CLOSE_WIDTH, Component.literal("✕"), false, onClose);
     }
 
     /** A title in the title bar, starting at {@code x}: the window's own, or dimmer, what follows it. */
     void title(Component text, float x, int y, boolean dim) {
-        line(text, x, y, TITLE_HEIGHT, dim ? TITLE_DIM : TITLE_TEXT, Face.TITLE);
+        write(text, x, y, TITLE_HEIGHT, skin.text(dim ? TITLE_DIM : TITLE_TEXT, Text.TITLE), Face.TITLE);
     }
 
     /** A button in the title bar, as the close button is: a mark that lights under the mouse, or while it is on. */
     void titleButton(int x, int y, int w, Component mark, boolean on, Runnable onClick) {
-        lineCentred(mark, x, w, y, TITLE_HEIGHT, titleButton(x, y, w, on, onClick), Face.BODY);
+        writeCentred(mark, x, w, y, TITLE_HEIGHT, titleButton(x, y, w, on, onClick), Face.BODY);
     }
 
     /** The same with a pencil for its mark: the button that turns the title into a line to type in. */
@@ -477,7 +512,7 @@ public final class Ui {
             fill(x, y, w, TITLE_HEIGHT, TAB_HOVER);
         }
         hits.add(new Hit(x, y, w, TITLE_HEIGHT, onClick));
-        return over || on ? WHITE : DIM;
+        return skin.text(over || on ? WHITE : DIM, Text.TITLE);
     }
 
     /**
@@ -523,9 +558,9 @@ public final class Ui {
         float along = Math.max(0, before - inside);
         clip(x + 1, y, w - 2, h);
         if (text.isEmpty()) {
-            line(fit(placeholder, face, inside), x + PAD, y, h, CELL_OFF, face);
+            write(fit(placeholder, face, inside), x + PAD, y, h, CELL_OFF, face);
         } else {
-            line(Component.literal(text), x + PAD - along, y, h, WHITE, face);
+            write(Component.literal(text), x + PAD - along, y, h, WHITE, face);
         }
         if (caretShown) {
             box(x + PAD + before - along, y + 2, HAIRLINE, h - 4, WHITE);
@@ -539,7 +574,9 @@ public final class Ui {
      * @return where its content starts
      */
     public int section(int x, int y, int w, int h, Component title) {
-        fill(x, y, w, h, SECTION);
+        if (!skin.draw(g, Part.SECTION, x, y, w, h)) {
+            fill(x, y, w, h, SECTION);
+        }
         if (title == null) {
             return y;
         }
@@ -576,7 +613,7 @@ public final class Ui {
         }
         g.flush();
         endClip();
-        wrapped(italic, x + PAD + indent, y + 1, w - 2 * PAD - indent, rowHeight, textColour, Face.BOLD);
+        writeWrapped(italic, x + PAD + indent, y + 1, w - 2 * PAD - indent, rowHeight, textColour, Face.BOLD);
         return h;
     }
 
@@ -589,9 +626,14 @@ public final class Ui {
     public void button(int x, int y, int w, int h, Component label, Tone tone, Runnable onClick) {
         boolean enabled = onClick != null;
         boolean over = enabled && hovered(x, y, w, h);
-        int colour = over ? tone.hover : tone.colour;
-        rounded(x, y, w, h, enabled ? colour : half(colour));
-        lineCentred(label, x, w, y, h, enabled ? WHITE : DIM, Face.BODY);
+        int textColour = enabled ? WHITE : DIM;
+        if (skin.drawButton(g, tone, over, enabled, x, y, w, h)) {
+            textColour = skin.text(textColour, Text.BUTTON);
+        } else {
+            int colour = over ? tone.hover : tone.colour;
+            rounded(x, y, w, h, enabled ? colour : half(colour));
+        }
+        writeCentred(label, x, w, y, h, textColour, Face.BODY);
         if (enabled) {
             hits.add(new Hit(x, y, w, h, onClick));
         }
@@ -707,7 +749,7 @@ public final class Ui {
         int boxY = y + (h - size) / 2;
         if (on) {
             rounded(x, boxY, size, size, enabled ? Tone.SELECTED.colour : half(Tone.SELECTED.colour));
-            lineCentred(Component.literal("✔"), x, size, boxY, size, enabled ? WHITE : DIM, Face.BODY);
+            writeCentred(Component.literal("✔"), x, size, boxY, size, enabled ? WHITE : DIM, Face.BODY);
         } else {
             rounded(x, boxY, size, size, enabled && hovered(x, y, w, h) ? CELL_HOVER : CELL);
         }
@@ -732,7 +774,7 @@ public final class Ui {
             boolean on = i == selected;
             if (on) {
                 fill(tabX, y + 1, tabWidth, h - 1, TAB_ON);
-                fill(tabX, y + h - 1, tabWidth, 1, TAB_ON_TEXT);
+                fill(tabX, y + h - 1, tabWidth, 1, skin.text(TAB_ON_TEXT, Text.TEXT));
             } else if (hovered(tabX, y + 1, tabWidth, h - 1)) {
                 fill(tabX, y + 1, tabWidth, h - 1, TAB_HOVER);
             }
@@ -758,18 +800,24 @@ public final class Ui {
         float split = (float) (w * Math.max(0, Math.min(1, left)));
         box(x, y, split, h, leftColour);
         box(x + split, y, w - split, h, rightColour);
-        line(a, x + PAD, y, h, WHITE, Face.BODY);
-        lineRight(b, x + w - PAD, y, h, WHITE, Face.BODY);
+        write(a, x + PAD, y, h, WHITE, Face.BODY);
+        writeRight(b, x + w - PAD, y, h, WHITE, Face.BODY);
     }
 
     /** An item slot's frame, for an item drawn at (x, y). */
     public void slot(int x, int y) {
+        if (skin.draw(g, Part.SLOT, x - 1, y - 1, 18, 18)) {
+            return;
+        }
         fill(x - 1, y - 1, 18, 18, SLOT);
         outline(x - 1, y - 1, 18, 18, SLOT_EDGE);
     }
 
     /** The frame of a slot whose item can't be moved. */
     public void lockedSlot(int x, int y) {
+        if (skin.draw(g, Part.LOCKED_SLOT, x - 1, y - 1, 18, 18)) {
+            return;
+        }
         fill(x - 1, y - 1, 18, 18, SLOT_LOCKED);
         outline(x - 1, y - 1, 18, 18, SLOT_LOCKED_EDGE);
     }
@@ -810,14 +858,15 @@ public final class Ui {
         if (selected) {
             rounded(x, y, w, h, CELL_ON);
             outline(x, y, w, h, WHITE);
-        } else if (off) {
-            if (over) {
+            writeCentred(text, x, w, y, h, WHITE, Face.BODY);
+        } else {
+            if (!off) {
+                rounded(x, y, w, h, over ? CELL_HOVER : CELL);
+            } else if (over) {
                 rounded(x, y, w, h, CELL_OFF_HOVER);
             }
-        } else {
-            rounded(x, y, w, h, over ? CELL_HOVER : CELL);
+            lineCentred(text, x, w, y, h, off ? CELL_OFF : WHITE, Face.BODY);
         }
-        lineCentred(text, x, w, y, h, off && !selected ? CELL_OFF : WHITE, Face.BODY);
         hits.add(new Hit(x, y, w, h, onClick));
     }
 
@@ -850,7 +899,7 @@ public final class Ui {
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         fill(x, y, w, h, TOOLTIP);
-        line(tooltip, x + 3, y, h, WHITE, Face.BODY);
+        write(tooltip, x + 3, y, h, WHITE, Face.BODY);
         g.pose().popPose();
     }
 }
