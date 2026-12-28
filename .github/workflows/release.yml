@@ -8,9 +8,10 @@ name: Release
 #
 # Assets: the mod jar, which nests the API, and the API jar with its sources
 # and javadoc jars for mod developers. Players never install either: ZAS³,
-# Expedition and NT Engineering nest them. apiCompat downloads the API jar from
-# here as its baseline, checked against SHA256SUMS.txt. The test kit and the
-# Gradle plugins are on Maven Central only.
+# Expedition and NT Engineering nest them. And SS13 Ponder, a client addon that
+# players do install, to see those mods' Ponder scenes without Create. apiCompat
+# downloads the API jar from here as its baseline, checked against
+# SHA256SUMS.txt. The test kit and the Gradle plugins are on Maven Central only.
 
 on:
   push:
@@ -30,14 +31,16 @@ jobs:
     uses: ./.github/workflows/shared-release.yml
     with:
       title: SS13 Framework
-      build: ":ss13-framework:jar :ss13-framework-api:jar :ss13-framework-api:sourcesJar :ss13-framework-api:plainJavadocJar"
+      build: ":ss13-framework:jar :ss13-ponder:jar :ss13-framework-api:jar :ss13-framework-api:sourcesJar :ss13-framework-api:plainJavadocJar"
       assets: |
         ss13-framework/build/libs/ss13_framework-{mod_version}.jar
+        ss13-ponder/build/libs/ss13_ponder-{mod_version}.jar
         ss13-framework-api/build/libs/ss13-framework-api-{api_version}.jar
         ss13-framework-api/build/libs/ss13-framework-api-{api_version}-sources.jar
         ss13-framework-api/build/libs/ss13-framework-api-{api_version}-javadoc.jar
       notes: |
-        For Minecraft 1.21.1 on NeoForge. Players don't install these: ZAS³, Expedition and NT Engineering nest them.
+        For Minecraft 1.21.1 on NeoForge. Players don't install the framework: ZAS³, Expedition and NT Engineering nest it.
 
+        - **`ss13_ponder-{mod_version}.jar`**: SS13 Ponder, for players, optional and client only: Ponder and Flywheel, for those mods' animated guides. Not needed with Create, which brings both.
         - **`ss13_framework-{mod_version}.jar`**: the SS13 Framework mod, with API {api_version} nested.
         - **`ss13-framework-api-*.jar`**: the API, with its sources and javadoc, for mod developers. Also on Maven Central as `io.github.west3436:ss13-framework-api:{api_version}`.

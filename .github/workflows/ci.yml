@@ -24,14 +24,17 @@ jobs:
       #
       # Then the GameTests, and two built consumers, each nesting the
       # framework, one of them a newer version, on one server with no other
-      # copy: one copy must load, the newest.
+      # copy: one copy must load, the newest. Then the built Ponder addon, which
+      # nests Ponder and Flywheel, on a dedicated server.
       gametests: |
         1 runGameTestServer
         1 :example-consumer:runOneCopyGameTestServer
+        1 :ss13-ponder:runServerCheckGameTestServer
       artifact-name: jars
       artifact-path: |
         ss13-framework/build/libs/*.jar
         ss13-framework-api/build/libs/*.jar
+        ss13-ponder/build/libs/*.jar
       # Snapshots of the jars and the Gradle plugins on the Central Portal,
       # after a green build on main.
       snapshot: "publishToMavenCentral :ss13-gradle-plugin:publishToMavenCentral -Psnapshot=true"
