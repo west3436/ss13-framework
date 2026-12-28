@@ -28,6 +28,8 @@ neoForge {
             loadedMods = []
             gameDirectory = layout.buildDirectory.dir('oneCopyRun')
             systemProperty 'neoforge.enabledGameTestNamespaces', 'ss13_example'
+            // Every class the JVM loads, for the test that none of the compat helpers' is among them.
+            jvmArgument '-Xlog:class+load=info:file=class-load.log::filecount=0'
         }
     }
     mods {
@@ -162,6 +164,7 @@ tasks.matching { it.name == 'runOneCopyGameTestServer' }.configureEach {
     // The run starts from a fresh world, and the tests know which copy should win.
     doFirst {
         delete layout.buildDirectory.dir('oneCopyRun/world')
+        delete layout.buildDirectory.file('oneCopyRun/class-load.log')
     }
 }
 neoForge.runs.named('oneCopyGameTestServer') {

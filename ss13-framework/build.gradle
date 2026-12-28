@@ -34,6 +34,53 @@ def tguiFonts = tasks.register('generateTguiFonts') {
 }
 sourceSets.main.resources.srcDir(tguiFonts)
 
+// The 3 × 3 to 9 × 9 floors that Ponder scenes stand on (compat.ponder.Stage): Ponder's usual white
+// concrete and snow, written as structure files so no binary is kept here. Ponder changes no block
+// outside what the structure placed, so one block of air in the top corner makes each a cube.
+def ponderStages = tasks.register('generatePonderStages') {
+    def out = layout.buildDirectory.dir('generated/ponderStages')
+    outputs.dir(out)
+    doLast {
+        [3, 5, 7, 9].each { size ->
+            def file = out.get().file("assets/ss13_framework/ponder/stage_${size}.nbt").asFile
+            file.parentFile.mkdirs()
+            file.withOutputStream { raw ->
+                def nbt = new DataOutputStream(new java.util.zip.GZIPOutputStream(raw))
+                def name = { String s -> nbt.writeShort(s.getBytes('UTF-8').length); nbt.write(s.getBytes('UTF-8')) }
+                def ints = { String key, List<Integer> values ->
+                    nbt.writeByte(9); name(key); nbt.writeByte(3); nbt.writeInt(values.size())
+                    values.each { nbt.writeInt(it) }
+                }
+                def block = { List<Integer> pos, int state ->
+                    ints('pos', pos)
+                    nbt.writeByte(3); name('state'); nbt.writeInt(state)
+                    nbt.writeByte(0)
+                }
+                nbt.writeByte(10); name('')
+                ints('size', [size, size, size])
+                def palette = ['minecraft:white_concrete', 'minecraft:snow_block', 'minecraft:air']
+                nbt.writeByte(9); name('palette'); nbt.writeByte(10); nbt.writeInt(palette.size())
+                palette.each {
+                    nbt.writeByte(8); name('Name'); name(it); nbt.writeByte(0)
+                }
+                nbt.writeByte(9); name('blocks'); nbt.writeByte(10); nbt.writeInt(size * size + 1)
+                for (int x = 0; x < size; x++) {
+                    for (int z = 0; z < size; z++) {
+                        block([x, 0, z], (x + z) % 2)
+                    }
+                }
+                block([size - 1, size - 1, size - 1], 2)
+                nbt.writeByte(9); name('entities'); nbt.writeByte(10); nbt.writeInt(0)
+                // 1.21.1's data version.
+                nbt.writeByte(3); name('DataVersion'); nbt.writeInt(3955)
+                nbt.writeByte(0)
+                nbt.close()
+            }
+        }
+    }
+}
+sourceSets.main.resources.srcDir(ponderStages)
+
 // GameTests live in their own source set so they stay out of the mod jar.
 sourceSets {
     gametest {
@@ -87,6 +134,42 @@ neoForge {
 
 tasks.named('test', Test) {
     useJUnitPlatform()
+    // OptionalClassesTest reads the mod's compiled classes.
+    def classes = sourceSets.main.java.destinationDirectory
+    inputs.dir(classes).withPropertyName('modClasses')
+    systemProperty 'ss13.framework.classes', classes.get().asFile.absolutePath
+}
+
+// The mods the compat helpers name (compat.ponder, compat.jade and compat.cc), each from its own maven,
+// and Jade from Modrinth's.
+[
+    'https://maven.createmod.net'     : ['net.createmod.ponder', 'dev.engine-room.flywheel'],
+    'https://api.modrinth.com/maven'  : ['maven.modrinth'],
+    'https://maven.squiddev.cc'       : ['cc.tweaked'],
+].each { address, groups ->
+    repositories {
+        exclusiveContent {
+            forRepository {
+                maven { url = address }
+            }
+            filter { groups.each { includeGroup it } }
+        }
+    }
+}
+
+// For the compiler and the unit tests only: they are never in a run, in the jar or in the published
+// POM, so the framework's own GameTests run without any of them.
+dependencies {
+    [
+        "net.createmod.ponder:ponder-neoforge:${ponder_floor_version}",
+        "maven.modrinth:jade:${jade_floor_version}",
+        "cc.tweaked:cc-tweaked-${minecraft_version}-forge-api:${cc_floor_version}",
+    ].each {
+        compileOnly it
+        testImplementation it
+    }
+    // PlayerTextScan, which the Ponder helpers' text has to be found by.
+    testImplementation project(':ss13-framework-testkit')
 }
 
 dependencies {

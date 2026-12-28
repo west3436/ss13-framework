@@ -42,8 +42,8 @@ import org.objectweb.asm.tree.analysis.SourceValue;
  * <p>Everything that shows text takes a {@code Component}, apart from a few draw calls, so a string
  * only becomes text at a few calls: those that make text of a string, such as {@code
  * Component.literal}, those that take a translation key, such as {@code Component.translatable},
- * and, when a scan is given the namespace of a mod's Ponder scenes, Ponder's calls that make keys. From each of those the scan
- * follows the string back through locals, parameters, return values, fields, arrays, lambdas'
+ * and, when a scan is given the namespace of a mod's Ponder scenes, Ponder's calls that make keys and
+ * the framework's helpers for scenes ({@code compat.ponder}). From each of those the scan follows the string back through locals, parameters, return values, fields, arrays, lambdas'
  * captures, concatenation and {@code String.format}, as far as the scanned classes go, and collects
  * the string constants it ends at. It reads classes rather than sources because the compiler has
  * already settled which {@code append} is a component's, and has put constants in place.
@@ -110,18 +110,34 @@ public final class PlayerTextScan {
             COMPONENT + ".translatableWithFallback",
             "net/minecraft/client/resources/language/I18n.get");
 
+    /** The framework's helpers for Ponder scenes, which a mod's scenes say their lines with. */
+    private static final String PONDER_HELPERS = "io/github/west3436/ss13/compat/ponder/";
+
     /**
-     * Ponder's calls whose first argument becomes translation keys, as the prefix and suffix Ponder puts
+     * Ponder's calls whose first string becomes translation keys, as the prefix and suffix Ponder puts
      * around it, given the namespace Ponder puts first: the mod id of the plugin that registers the
-     * scenes. Any other argument is shown as text, as with {@link #TRANSLATED}, so a scene's title in
-     * the code, which {@code en_us.json}'s replaces, is left empty.
+     * scenes. The framework's own helpers that pass such a string on are here too, since a mod's scan
+     * doesn't read the framework's classes. Any other string is shown as text, as with {@link
+     * #TRANSLATED}, so a scene's title in the code, which {@code en_us.json}'s replaces, is left empty.
      */
     private static Map<String, List<String[]>> ponderKeys(String namespace) {
+        List<String[]> line = List.<String[]>of(new String[] {namespace + ".ponder.shared.", ""});
+        List<String[]> title = List.<String[]>of(new String[] {namespace + ".ponder.", ".header"});
         return Map.of(
                 "net/createmod/ponder/api/element/TextElementBuilder.sharedText",
-                List.<String[]>of(new String[] {namespace + ".ponder.shared.", ""}),
+                line,
+                PONDER_HELPERS + "Say.line",
+                line,
+                PONDER_HELPERS + "Say.at",
+                line,
+                PONDER_HELPERS + "Say.over",
+                line,
+                PONDER_HELPERS + "Say.plain",
+                line,
                 "net/createmod/ponder/api/scene/SceneBuilder.title",
-                List.<String[]>of(new String[] {namespace + ".ponder.", ".header"}),
+                title,
+                PONDER_HELPERS + "Stage.open",
+                title,
                 "net/createmod/ponder/api/registration/PonderTagRegistrationHelper.registerTag",
                 List.<String[]>of(
                         new String[] {namespace + ".ponder.tag.", ""},
@@ -345,20 +361,20 @@ public final class PlayerTextScan {
         if (site.insn() instanceof MethodInsnNode call) {
             String name = call.owner + "." + call.name;
             Type[] args = Type.getArgumentTypes(call.desc);
-            List<String[]> forms = TRANSLATED.contains(name)
-                    ? List.<String[]>of(new String[] {"", ""})
-                    : args.length > 0 && isString(args[0]) ? ponderKeys.get(name) : null;
-            boolean translated = forms != null;
+            int key = firstString(args);
+            List<String[]> forms =
+                    TRANSLATED.contains(name) ? List.<String[]>of(new String[] {"", ""}) : ponderKeys.get(name);
+            boolean translated = forms != null && key >= 0;
             if (!translated && !TEXT.contains(name)) {
                 return;
             }
             for (int i = 0; i < args.length; i++) {
                 SourceValue arg = site.stack(args.length - 1 - i);
-                if (translated && i == 0) {
+                if (translated && i == key) {
                     for (Site origin : origins(site, arg)) {
-                        for (Found key : constants(origin, new HashSet<>())) {
+                        for (Found spelled : constants(origin, new HashSet<>())) {
                             for (String[] form : forms) {
-                                keys.add(new Found(form[0] + key.text() + form[1], key.where()));
+                                keys.add(new Found(form[0] + spelled.text() + form[1], spelled.where()));
                             }
                         }
                     }
@@ -367,6 +383,16 @@ public final class PlayerTextScan {
                 }
             }
         }
+    }
+
+    /** The place of a method's first string argument, or -1 if it has none. */
+    private static int firstString(Type[] args) {
+        for (int i = 0; i < args.length; i++) {
+            if (isString(args[i])) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private static boolean isString(Type type) {

@@ -11,14 +11,17 @@ import io.github.west3436.ss13.example.MinecraftAdapter;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforgespi.locating.IModFile;
@@ -107,6 +110,57 @@ public final class OneCopyTests {
                 ExampleConsumer.ADAPTERS.isActive("minecraft"),
                 "the adapter isn't active: " + ExampleConsumer.ADAPTERS.statuses());
         h.assertValueEqual(MinecraftAdapter.startedBy(), ExampleConsumer.MOD_ID, "the mod the adapter started for");
+        h.succeed();
+    }
+
+    /**
+     * The framework's jar holds the helpers for Ponder, Jade, the recipe viewers and CC: Tweaked, and on
+     * a server with none of those mods none of the helpers has loaded, nor any of the mods' classes. The
+     * JVM's own list of the classes it loaded says so. {@code OptionalClassesTest} in the framework holds
+     * the same for a client, by what its classes name.
+     */
+    @GameTest(template = "empty")
+    public static void no_compat_helper_loads_without_its_mod(GameTestHelper h) {
+        for (String mod : List.of("ponder", "flywheel", "create", "jade", "jei", "emi", "computercraft")) {
+            h.assertFalse(ModList.get().isLoaded(mod), mod + " is on this server");
+        }
+        // They ship: these are looked up as files, which loads nothing.
+        ClassLoader loader = Ss13Framework.class.getClassLoader();
+        String compat = Ss13Framework.class.getPackageName() + ".compat.";
+        for (String helper : List.of("ponder.Stage", "jade.ReadoutTooltip", "viewer.ViewerDraw", "cc.Lua")) {
+            String file = (compat + helper).replace('.', '/') + ".class";
+            h.assertTrue(loader.getResource(file) != null, "the framework's jar has no " + file);
+        }
+
+        List<String> loaded;
+        // Latin-1 reads any byte, whatever the file's encoding, and what is looked for is ASCII.
+        try (Stream<String> lines =
+                Files.lines(FMLPaths.GAMEDIR.get().resolve("class-load.log"), StandardCharsets.ISO_8859_1)) {
+            loaded = lines.toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        h.assertTrue(
+                loaded.stream().anyMatch(line -> line.contains(" " + Adapters.class.getName() + " ")),
+                "class-load.log doesn't list a class of the framework's that has run, so it isn't the JVM's list");
+        for (String optional : List.of(
+                compat + "ponder.",
+                compat + "jade.",
+                compat + "viewer.",
+                compat + "cc.",
+                "net.createmod.",
+                "dev.engine_room.",
+                "snownee.jade.",
+                "mezz.jei.",
+                "dev.emi.",
+                "dan200.")) {
+            h.assertValueEqual(
+                    loaded.stream()
+                            .filter(line -> line.contains(" " + optional))
+                            .toList(),
+                    List.of(),
+                    "the classes of " + optional + "* this server loaded");
+        }
         h.succeed();
     }
 

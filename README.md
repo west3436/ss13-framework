@@ -11,8 +11,9 @@ Shared SS13 parts for Minecraft (NeoForge 1.21.1) mods: crafting components and 
 | `ss13_framework` mod | `io.github.west3436:ss13-framework` | The shared items, windows and devices. Nests the API. |
 | API | `io.github.west3436:ss13-framework-api` | The contracts, in `io.github.west3436.ss13.api`. A `GAMELIBRARY` that depends only on Minecraft and NeoForge. |
 | Test kit | `io.github.west3436:ss13-framework-testkit` | Helpers for a mod's tests, in `io.github.west3436.ss13.testkit`. Released with the mod, at its version. Never nested. |
+| `ss13_ponder` mod | `io.github.west3436:ss13-ponder` | SS13 Ponder, a client addon for players: Ponder and Flywheel, so the mods' Ponder scenes show without Create. Holds no code. Never nested. |
 
-All three are on Maven Central, with `-SNAPSHOT` builds from `main` in the [Central snapshots repository](https://central.sonatype.com/repository/maven-snapshots/).
+All four are on Maven Central, with `-SNAPSHOT` builds from `main` in the [Central snapshots repository](https://central.sonatype.com/repository/maven-snapshots/).
 
 ## Nesting the framework
 
@@ -80,7 +81,7 @@ It adds the kit at `framework_version` from `gradle.properties`, the framework v
 
 ## Building
 
-`./gradlew build` builds and checks both jars; `./gradlew :ss13-framework:runGameTestServer` runs the GameTests, and `./gradlew :example-consumer:runOneCopyGameTestServer` the one-copy check. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest, including the clean-room rule every contribution follows.
+`./gradlew build` builds and checks the jars; `./gradlew :ss13-framework:runGameTestServer` runs the GameTests, and `./gradlew :example-consumer:runOneCopyGameTestServer` the one-copy check. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest, including the clean-room rule every contribution follows.
 
 ## Building a mod with the framework's tooling
 
@@ -119,6 +120,10 @@ The API project applies `io.github.west3436.ss13.api` after `net.neoforged.modde
 | [`shared-publish.yml`](.github/workflows/shared-publish.yml) | A release to Maven Central, started by hand |
 
 Each file's header shows how a mod calls it. The framework's own [`ci.yml`](.github/workflows/ci.yml), [`release.yml`](.github/workflows/release.yml) and [`publish.yml`](.github/workflows/publish.yml) call them the same way.
+
+## Helpers for other mods' add-ons
+
+What a mod's Ponder scenes, Jade tooltips, JEI and EMI pages and CC: Tweaked peripherals share is in `io.github.west3436.ss13.compat`: see [docs/compat-helpers.md](docs/compat-helpers.md).
 
 ## Window skins
 

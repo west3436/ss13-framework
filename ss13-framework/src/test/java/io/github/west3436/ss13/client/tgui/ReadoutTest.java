@@ -64,6 +64,16 @@ class ReadoutTest {
     }
 
     @Test
+    void a_pressure_and_a_temperature_have_the_decimals_their_size_needs() {
+        assertEquals("0 kPa", Readout.pressure(0));
+        assertEquals("0.50 kPa", Readout.pressure(0.5));
+        assertEquals("100 kPa", Readout.pressure(100));
+        assertEquals("4,500 kPa", Readout.pressure(4500.4));
+        assertEquals("-40.0 °C", Readout.temperature(233.15));
+        assertEquals("1,226.9 °C", Readout.temperature(1500));
+    }
+
+    @Test
     void readings_take_the_units_a_mod_installs() {
         Readout.Units before = Readout.units();
         try {

@@ -878,3 +878,33 @@ notes: A dev-only item model for a GameTest item, from a vanilla texture.
 path: ss13-framework/src/gametest/resources/assets/ss13_framework/models/item/test_switched_goggles.json
 origin: original
 notes: A dev-only item model for a GameTest item, from a vanilla texture.
+
+# The Ponder addon. Its jar nests Ponder (MIT, The Create Team) and Flywheel (MIT, Jozufozu). They're
+# code, not assets, and their licences ship in the jar's META-INF/licenses.
+path: ss13-ponder/src/main/resources/assets/ss13_ponder/lang/en_us.json
+origin: original
+
+# The compat helpers' icons, drawn pixel by pixel for ZAS³ and moved here from it.
+path: ss13-framework/src/main/resources/assets/ss13_framework/textures/gui/sprites/jade/pressure.png
+origin: original
+notes: A half dial on its base, the needle to the upper right, 8 x 8: it stands before a pressure in a Jade readout.
+
+path: ss13-framework/src/main/resources/assets/ss13_framework/textures/gui/sprites/jade/temperature.png
+origin: original
+notes: A thermometer, 8 x 8: it stands before a temperature in a Jade readout.
+
+path: ss13-framework/src/main/resources/assets/ss13_framework/textures/gui/sprites/jade/in.png
+origin: original
+notes: An arrow into a wall, 8 x 8: the port things come in at.
+
+path: ss13-framework/src/main/resources/assets/ss13_framework/textures/gui/sprites/jade/out.png
+origin: original
+notes: An arrow out of a wall, 8 x 8: the port things go out at.
+
+path: ss13-framework/src/main/resources/assets/ss13_framework/textures/gui/sprites/jade/side.png
+origin: original
+notes: A branch off a line, 8 x 8: the port on a device's side.
+
+path: ss13-framework/src/main/resources/assets/ss13_framework/textures/gui/viewer/icons.png
+origin: original
+notes: Thirteen 9 x 9 icons for the conditions and properties on a recipe viewer's page (spark, flame, thermometer, share of a mixture, gauge, clock, heat out, heat in, energy barrier, gear, weight, heat store, tag).

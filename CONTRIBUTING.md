@@ -92,7 +92,8 @@ mod itself. `build` also needs Python 3 for the asset check: `python3` or
 | `./gradlew build` | Compiles the jars, runs the unit tests, and checks the asset credits, formatting, the API's packages and dependencies, its javadoc and its compatibility |
 | `./gradlew checkCredits` | Checks that every asset has a valid `CREDITS` entry |
 | `./gradlew :ss13-framework:runGameTestServer` | Boots a dedicated GameTest server with the mod and runs its GameTests |
-| `./gradlew :example-consumer:runOneCopyGameTestServer` | Loads two built consumers, each nesting the framework and one of them a newer copy, on a GameTest server with nothing else, and checks that one copy of each jar loads, the newest; not part of `build` or `runGameTestServer` |
+| `./gradlew :example-consumer:runOneCopyGameTestServer` | Loads two built consumers, each nesting the framework and one of them a newer copy, on a GameTest server with nothing else, and checks that one copy of each jar loads, the newest, and that no compat helper's class loads without the mod it is for; not part of `build` or `runGameTestServer` |
+| `./gradlew :ss13-ponder:runServerCheckGameTestServer` | Loads the built Ponder addon, with the Ponder and Flywheel it nests, on a dedicated GameTest server; not part of `build` or `runGameTestServer` |
 | `./gradlew :ss13-framework:runClient` | Starts a dev client with the mod |
 | `./gradlew :ss13-framework:runServer` | Starts a dev dedicated server with the mod |
 | `./gradlew spotlessApply` | Formats the Java sources (palantir-java-format) |
@@ -116,8 +117,17 @@ mod itself. `build` also needs Python 3 for the asset check: `python3` or
   that use the framework. It loads as a `GAMELIBRARY`, depends on nothing
   but Minecraft and NeoForge, and is never nested. Its GameTests are the
   mod's `TestKitTests`; `PlayerTextScan` has unit tests of its own.
+- **`ss13-ponder`** is the `ss13_ponder` mod, `io.github.west3436:ss13-ponder`:
+  a client addon that nests Ponder and Flywheel for players without Create. It
+  holds no code and requires none of the mods whose scenes it is for.
 
-Neither depends on ZAS³, Expedition or NT Engineering. A feature that needs
+The helpers in `ss13-framework`'s `compat` packages compile against Ponder,
+Jade and CC: Tweaked, each at the oldest version the mods support
+(`gradle.properties`). They are `compileOnly`: never in a jar, a run or the
+published POM. No other class may name those mods, or the helper packages that
+do: `OptionalClassesTest` fails if one does.
+
+None of them depends on ZAS³, Expedition or NT Engineering. A feature that needs
 gas reads `zas-api` from the mod that uses it, never from here.
 
 ### Build tooling
@@ -180,12 +190,14 @@ Maintainers only.
 
 1. Set `mod_version` and `api_version` in `gradle.properties` and merge that.
 2. Push the tag `v<mod_version>` on that commit on `main`. The
-   [Release](.github/workflows/release.yml) workflow builds both jars and
+   [Release](.github/workflows/release.yml) workflow builds the jars and
    drafts a GitHub release with them and their `SHA256SUMS.txt`. Read it, then
    publish it.
 3. Run [Publish to Maven Central](.github/workflows/publish.yml) from the
    Actions tab with the tag. It publishes the jars and the Gradle plugins,
    signed. A release on Central can never be changed or removed.
+   Players get `ss13_ponder` from the GitHub release or the mod sites it is
+   uploaded to.
 4. Set the `api_baseline_` lines in `gradle.properties` to the new release.
 
 CI publishes `-SNAPSHOT` versions of the jars and the Gradle plugins after

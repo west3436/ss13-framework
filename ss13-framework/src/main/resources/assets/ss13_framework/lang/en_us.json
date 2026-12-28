@@ -51,6 +51,8 @@
   "gui.ss13_framework.device.redstone.high": "High",
   "gui.ss13_framework.device.redstone.ignored": "Ignored",
   "gui.ss13_framework.device.redstone.low": "Low",
+  "gui.ss13_framework.jade.rpm": "%s rpm",
+  "gui.ss13_framework.jade.fe_per_tick": "%s FE/t",
   "block.ss13_framework.machine_frame": "Machine Frame",
   "block.ss13_framework.computer_frame": "Computer Frame",
   "item.ss13_framework.quadratic_capacitor": "Ultra Capacitor",

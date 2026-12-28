@@ -1,0 +1,111 @@
+import com.vanniktech.maven.publish.JavaLibrary
+import com.vanniktech.maven.publish.JavadocJar
+import com.vanniktech.maven.publish.SourcesJar
+
+apply plugin: 'net.neoforged.moddev'
+apply plugin: 'com.vanniktech.maven.publish'
+
+// SS13 Ponder: Ponder and Flywheel for players without Create, and nothing else. No site publishes
+// those two on their own for 1.21.1, so this client addon nests them. The scenes are part of the mods
+// that have them, ZAS³, Expedition and NT Engineering, and show with any Ponder: Create's, or this
+// addon's. No mod requires it, so a player can leave it out.
+base { archivesName = 'ss13_ponder' }
+
+// What the jar nests, and the least it accepts. The ranges start at the copies Create 6.0.10 nests,
+// so with Create installed FML may load Create's copies instead. The mods' scenes are compiled against
+// those.
+def ponderRange = "[${ponder_floor_version},)"
+def flywheelRange = "[${flywheel_floor_version},2.0)"
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven { url = 'https://maven.createmod.net' }
+        }
+        filter {
+            includeGroup 'net.createmod.ponder'
+            includeGroup 'dev.engine-room.flywheel'
+        }
+    }
+}
+
+sourceSets {
+    // A GameTest that runs inside the built addon, on a dedicated server.
+    serverCheck
+    // That run's classpath, empty on purpose: the addon and the framework come in as built jars, so
+    // FML's jar-in-jar locator takes Ponder and Flywheel out of the addon's, as in production.
+    serverCheckRun
+}
+
+// The test's empty structure in its namespace, copied from the framework's so no second binary is
+// kept here.
+def emptyStructure = tasks.register('copyEmptyStructure', Sync) {
+    from(project(':ss13-framework').file('src/gametest/resources/data/ss13_framework/structure/empty.nbt')) {
+        into 'data/ss13_ponder/structure'
+    }
+    into layout.buildDirectory.dir('generated/emptyStructure')
+}
+sourceSets.serverCheck.resources.srcDir(emptyStructure)
+
+neoForge {
+    addModdingDependenciesTo(sourceSets.serverCheck)
+    addModdingDependenciesTo(sourceSets.serverCheckRun)
+    runs {
+        // Not named gameTestServer: runGameTestServer runs in every project, and CI counts its servers.
+        serverCheckGameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.serverCheckRun
+            loadedMods = []
+            gameDirectory = layout.buildDirectory.dir('serverCheckRun')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'ss13_ponder'
+        }
+    }
+}
+
+// A fresh world for each check, as in the other GameTest runs.
+tasks.matching { it.name == 'runServerCheckGameTestServer' }.configureEach {
+    doFirst {
+        delete layout.buildDirectory.dir('serverCheckRun/world')
+    }
+}
+
+dependencies {
+    jarJar('net.createmod.ponder:ponder-neoforge') {
+        version {
+            strictly ponderRange
+            prefer ponder_version
+        }
+    }
+    jarJar('dev.engine-room.flywheel:flywheel-neoforge-1.21.1') {
+        version {
+            strictly flywheelRange
+            prefer flywheel_version
+        }
+    }
+}
+
+// The addon as it ships, nested jars included, plus the test.
+def serverCheckJar = tasks.register('serverCheckJar', Jar) {
+    archiveClassifier = 'server-check'
+    from sourceSets.main.output
+    from sourceSets.serverCheck.output
+    from tasks.named('jarJar')
+}
+
+dependencies {
+    // The framework stands in for the mods that nest it, whose scenes the addon is for.
+    serverCheckRunRuntimeOnly(project(':ss13-framework')) { transitive = false }
+    serverCheckRunRuntimeOnly files(serverCheckJar)
+}
+
+// On Central so that the mods' tests can load the addon players have. It holds no code, so its
+// sources jar is its resources and its javadoc jar, which Central requires, is empty.
+mavenPublishing {
+    configure(new JavaLibrary(new JavadocJar.Empty(), new SourcesJar.Sources()))
+    coordinates('io.github.west3436', 'ss13-ponder', project.version.toString())
+    pom {
+        name = 'SS13 Ponder'
+        description = 'Ponder and Flywheel for the Ponder scenes of ZAS³, Expedition and NT Engineering ' +
+                'without Create. A client addon that players install; mods never nest it.'
+    }
+}

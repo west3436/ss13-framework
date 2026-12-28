@@ -1,0 +1,39 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT. Nests Ponder and Flywheel, both MIT; see META-INF/licenses"
+issueTrackerURL = "https://github.com/west3436/ss13-framework/issues"
+
+[[mods]]
+modId = "ss13_ponder"
+version = "${mod_version}"
+displayName = "SS13 Ponder"
+authors = "west3436"
+description = '''
+Ponder and Flywheel, for the Ponder scenes of ZAS³, Expedition and NT Engineering
+without Create.
+'''
+# Client only: a server with it or without it is the same to a client.
+displayTest = "IGNORE_ALL_VERSION"
+
+# It requires none of the mods whose scenes it is for: it is one addon for all of them, and a later
+# version of any needs no new addon.
+[[dependencies.ss13_ponder]]
+modId = "ponder"
+type = "required"
+versionRange = "[1.0.82,)"
+ordering = "AFTER"
+side = "CLIENT"
+
+[[dependencies.ss13_ponder]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neo_version},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ss13_ponder]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version}]"
+ordering = "NONE"
+side = "BOTH"
