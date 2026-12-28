@@ -12,6 +12,10 @@
 // - With ModDevGradle: NeoForge from neo_version and Parchment from parchment_mappings_version and
 //   parchment_minecraft_version in gradle.properties. A project whose run needs a newer NeoForge sets
 //   ext.runNeoVersion before it applies ModDevGradle; nothing that ships should.
+// - ss13.giveTestKitTo(neoForge.runs.client), and the same for a server: puts SS13 Framework's test
+//   kit, at framework_version from gradle.properties, on the classpath of a dev run that loads
+//   GameTests, and in no jar. A project whose GameTests, or whose mods' GameTests, use the kit calls
+//   it for each such run after its neoForge block. Ss13Extension says why the run needs it.
 // - With com.vanniktech.maven.publish: Maven Central through the Sonatype Central Portal, and the
 //   POM's license, developer and links from ss13.githubRepo. The project names its own POM name and
 //   description, and which jars it publishes, in its mavenPublishing block.

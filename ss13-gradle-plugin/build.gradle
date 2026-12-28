@@ -11,8 +11,9 @@ plugins {
 // src/main/groovy/<id>.gradle is a plugin of that id:
 //
 //   io.github.west3436.ss13.conventions  any project: Java 21, Spotless, NeoForge and Parchment
-//                                        from gradle.properties, and Central publishing for a
-//                                        project that applies com.vanniktech.maven.publish
+//                                        from gradle.properties, Central publishing for a
+//                                        project that applies com.vanniktech.maven.publish, and
+//                                        ss13.giveTestKitTo for dev clients and servers
 //   io.github.west3436.ss13.api          an API jar: a GAMELIBRARY, its checks (packages,
 //                                        dependencies, strict javadoc, apiCompat) and publishing
 //   io.github.west3436.ss13.credits      the root project: checkCredits, run by check

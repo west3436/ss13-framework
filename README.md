@@ -69,6 +69,15 @@ dependencies {
 }
 ```
 
+Give it to the dev client and server too. In a dev environment NeoForge registers GameTests on any server, a dev client's included, so those runs load the GameTests' classes as a world starts. Without the kit, a test with one of its types in a field or a signature crashes them with a `NoClassDefFoundError`. The `io.github.west3436.ss13.conventions` plugin ([below](#building-a-mod-with-the-frameworks-tooling)) does it from 0.3.4, after the `neoForge` block:
+
+```groovy
+ss13.giveTestKitTo(neoForge.runs.client)
+ss13.giveTestKitTo(neoForge.runs.server)
+```
+
+It adds the kit at `framework_version` from `gradle.properties`, the framework version the mod builds with; `ss13.testKit = '<any dependency>'` names another. It works for any run of the main source set, and keeps the kit out of every jar and POM.
+
 ## Building
 
 `./gradlew build` builds and checks both jars; `./gradlew :ss13-framework:runGameTestServer` runs the GameTests, and `./gradlew :example-consumer:runOneCopyGameTestServer` the one-copy check. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest, including the clean-room rule every contribution follows.
@@ -95,6 +104,8 @@ subprojects {
     ext.api_range = ss13.versionRange(api_version) // [0.1.0,0.2.0) while 0.x
 }
 ```
+
+A project with GameTests that use the test kit also calls `ss13.giveTestKitTo` for its dev client and server ([Testing with the test kit](#testing-with-the-test-kit)).
 
 The API project applies `io.github.west3436.ss13.api` after `net.neoforged.moddev` and sets `ss13 { apiPackage = '...' }`: that brings the `GAMELIBRARY` manifest, `checkApiPackages`, `checkApiDependencies`, strict javadoc, `apiCompat` against the GitHub release that `api_baseline_version`, `api_baseline_tag` and `api_baseline_sha256` name, and publishing with sources and javadoc. Each plugin's file in [`ss13-gradle-plugin/src/main/groovy`](ss13-gradle-plugin/src/main/groovy) says what it does.
 
