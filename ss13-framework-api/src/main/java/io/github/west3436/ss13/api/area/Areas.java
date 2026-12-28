@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
@@ -37,9 +38,10 @@ import net.neoforged.neoforge.common.NeoForge;
  * calls {@link #changed}.
  *
  * <p><b>Moves.</b> A mod that moves a box of blocks, such as a ship's mover, calls {@link #moved}
- * once they are in place, and the stored areas wholly inside the box go with them. ZAS³'s relocation
- * hand-over calls it for a mover that uses it, so such a mover doesn't. A provider's own areas move
- * however the provider keeps them: a ship's box follows its computer.
+ * once they are in place, and the stored areas wholly inside the box go with them. A mover that takes
+ * only some of the box's blocks says which, so an area of what it leaves behind stays. ZAS³'s
+ * relocation hand-over calls it for a mover that uses it, so such a mover doesn't. A provider's own
+ * areas move however the provider keeps them: a ship's box follows its computer.
  *
  * <p>Thread: registering may happen on any thread; {@link #at} and {@link #claims} run on the
  * level's own thread; {@link #store}, {@link #moved} and {@link #changed} for a server level, on
@@ -194,14 +196,53 @@ public final class Areas {
      */
     public static int moved(
             ServerLevel from, BoundingBox box, ServerLevel to, BlockPos pivot, BlockPos target, Rotation rotation) {
+        return moved(from, box, pos -> true, to, pivot, target, rotation);
+    }
+
+    /**
+     * Carries the stored areas along with some of the blocks of a box, as {@link #moved(ServerLevel,
+     * BoundingBox, ServerLevel, BlockPos, BlockPos, Rotation)} does with all of them: for a mover that
+     * leaves the rest of the box where it is, as one does that takes a ship out of its dock.
+     *
+     * <p>An area goes if all its blocks were inside the box, at least one of them went, and none
+     * stayed behind: where {@code went} is false there is only air now, or a block this move has just
+     * set down there. So a deck goes with the open air drawn over it, and a dock's floor stays, even
+     * right beside the ship. An area of air alone goes only if {@code went} says so for some of it: a
+     * mover that lists a hull's blocks should also answer true for the air they close in, or a cabin
+     * stays where it was.
+     *
+     * <p>Call it once per move, in the tick the blocks arrive, once they are in place and gone from
+     * where they were.
+     *
+     * <p>Thread: server thread.
+     *
+     * @param from the level the blocks left
+     * @param box a box around the blocks, where they were, both corners inside
+     * @param went whether the block that was at a position in the box went. It is asked only about
+     *     blocks of areas wholly inside the box, in no particular order
+     * @param to the level they arrived in: the same, or another
+     * @param pivot a position before the move
+     * @param target where {@code pivot} went
+     * @param rotation how the blocks turned about the vertical axis
+     * @return how many areas moved; 0 without the {@code ss13_framework} mod
+     */
+    public static int moved(
+            ServerLevel from,
+            BoundingBox box,
+            Predicate<BlockPos> went,
+            ServerLevel to,
+            BlockPos pivot,
+            BlockPos target,
+            Rotation rotation) {
         Objects.requireNonNull(from, "from");
         Objects.requireNonNull(box, "box");
+        Objects.requireNonNull(went, "went");
         Objects.requireNonNull(to, "to");
         Objects.requireNonNull(pivot, "pivot");
         Objects.requireNonNull(target, "target");
         Objects.requireNonNull(rotation, "rotation");
         Function<ServerLevel, AreaStore> installed = stores;
-        return installed == null ? 0 : installed.apply(from).move(box, to, pivot, target, rotation);
+        return installed == null ? 0 : installed.apply(from).move(box, went, to, pivot, target, rotation);
     }
 
     /**

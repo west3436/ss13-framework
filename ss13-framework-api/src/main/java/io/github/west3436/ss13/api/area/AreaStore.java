@@ -2,6 +2,7 @@ package io.github.west3436.ss13.api.area;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -20,7 +21,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  *
  * <p>Every change fires an {@link AreasChangedEvent} in the level, over the blocks whose area
  * changed, before the method returns; a call that changes nothing fires none. When blocks move, the
- * areas wholly inside them go too: see {@link Areas#moved}.
+ * areas wholly inside them go too: see {@link Areas}.
  *
  * <p>Thread: server thread only. Every method throws {@link IllegalStateException} when called from
  * another.
@@ -144,8 +145,8 @@ public interface AreaStore {
     Optional<BoundingBox> bounds(ResourceLocation id);
 
     /**
-     * Moves the areas wholly inside a box, as {@link Areas#moved} describes. Call {@link Areas#moved}
-     * rather than this.
+     * Moves the areas wholly inside a box, as {@link Areas#moved(ServerLevel, BoundingBox, ServerLevel,
+     * BlockPos, BlockPos, Rotation)} describes. Call that rather than this.
      *
      * @param box the blocks that moved, where they were, both corners inside
      * @param to the level they went to: this one, or another
@@ -155,4 +156,29 @@ public interface AreaStore {
      * @return how many areas moved
      */
     int move(BoundingBox box, ServerLevel to, BlockPos pivot, BlockPos target, Rotation rotation);
+
+    /**
+     * Moves the areas that go with some of a box's blocks, as {@link Areas#moved(ServerLevel,
+     * BoundingBox, Predicate, ServerLevel, BlockPos, BlockPos, Rotation)} describes. Call that rather
+     * than this.
+     *
+     * @param box a box around the blocks that moved, where they were, both corners inside
+     * @param went whether the block that was at a position in the box went
+     * @param to the level they went to: this one, or another
+     * @param pivot a position before the move
+     * @param target where {@code pivot} went
+     * @param rotation how the blocks turned about the vertical axis
+     * @return how many areas moved
+     * @throws UnsupportedOperationException if this store can't tell the blocks apart; the framework's
+     *     can
+     */
+    default int move(
+            BoundingBox box,
+            Predicate<BlockPos> went,
+            ServerLevel to,
+            BlockPos pivot,
+            BlockPos target,
+            Rotation rotation) {
+        throw new UnsupportedOperationException("this store moves whole boxes only");
+    }
 }
