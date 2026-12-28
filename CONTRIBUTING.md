@@ -128,8 +128,9 @@ and NT Engineering live here, so a fix reaches all four:
 - **`ss13-gradle-plugin`**, an included build, is
   `io.github.west3436:ss13-gradle-plugin`: the Gradle plugins
   `io.github.west3436.ss13.conventions` (Java 21, Spotless, NeoForge and
-  Parchment versions, Central publishing), `io.github.west3436.ss13.api` (an
-  API jar's checks, `apiCompat` and publishing) and
+  Parchment versions, Central publishing, the test kit in dev runs),
+  `io.github.west3436.ss13.api` (an API jar's checks, `apiCompat` and
+  publishing) and
   `io.github.west3436.ss13.credits` (`checkCredits`). The framework builds
   with them from source; the mods get them from Maven Central at the
   framework's version. Each plugin's file in

@@ -67,6 +67,10 @@ neoForge {
         }
     }
 }
+// The dev client and server load the GameTests too, and TestKitTests uses the test kit.
+ss13.testKit = project(':ss13-framework-testkit')
+ss13.giveTestKitTo(neoForge.runs.client)
+ss13.giveTestKitTo(neoForge.runs.server)
 
 // GameTests start from a fresh world, so nothing an earlier run left behind reaches them.
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {

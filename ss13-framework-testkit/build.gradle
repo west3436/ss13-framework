@@ -8,7 +8,8 @@ apply plugin: 'com.vanniktech.maven.publish'
 // Helpers for the GameTests and unit tests of the mods that use the framework: test players, a
 // player that keeps what the server sends it, logs of sounds and errors, and the scan for text a
 // player can read. Released with the mod, at its version. A mod adds it to its gametest and test
-// source sets and never nests it, so it never ships in a mod jar.
+// source sets, and to its dev client and server with ss13.giveTestKitTo, and never nests it, so it
+// never ships in a mod jar.
 //
 // It loads as its own GAMELIBRARY module, as the API does, so its classes see Minecraft's in a
 // GameTest server's game layer without being part of any mod. It depends on nothing but Minecraft

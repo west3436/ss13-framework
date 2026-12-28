@@ -94,7 +94,7 @@ public final class TestKitTests {
     public static void test_kit_listener_gets_what_the_level_sends(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         Vec3 at = Vec3.atCenterOf(h.absolutePos(new BlockPos(1, 2, 1)));
-        ListeningPlayer listener = ListeningPlayer.at(level, at);
+        ListeningPlayer listener = listenerAt(level, at);
         ListeningPlayer.during(
                 level,
                 List.of(listener),
@@ -103,6 +103,15 @@ public final class TestKitTests {
                 listener.packets(ClientboundLevelParticlesPacket.class).size(), 1, "particle packets it got");
         h.assertFalse(level.players().contains(listener.player()), "the listener stayed in the level");
         h.succeed();
+    }
+
+    /**
+     * A kit type in a signature, on purpose, as the mods' tests have them: a dev client or server
+     * without the kit crashes on it as its world starts, so running one here shows that
+     * ss13.giveTestKitTo works.
+     */
+    private static ListeningPlayer listenerAt(ServerLevel level, Vec3 at) {
+        return ListeningPlayer.at(level, at);
     }
 
     /** A client on the server's lists hears a sound the server plays beside it. */
