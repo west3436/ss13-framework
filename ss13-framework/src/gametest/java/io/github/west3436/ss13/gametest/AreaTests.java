@@ -9,8 +9,10 @@ import io.github.west3436.ss13.api.area.Areas;
 import io.github.west3436.ss13.api.area.AreasChangedEvent;
 import io.github.west3436.ss13.area.StoredAreas;
 import java.io.File;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -22,6 +24,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -275,6 +278,80 @@ public final class AreaTests {
             store.remove(pad);
         }
         h.succeed();
+    }
+
+    /**
+     * A mover that takes only some of a box's blocks, as one that takes a ship out of its dock does:
+     * the ship's areas go, a deck with the open air over it and a cabin of air alone, and the dock's
+     * stay, a floor with air over it, a bay of air alone and a walkway that loses one block. The ship
+     * turns as it rises one block, so its deck arrives in the air that was over it.
+     */
+    @GameTest(template = "empty")
+    public static void areas_of_blocks_left_behind_stay(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos base = spot(5);
+        AreaStore store = Areas.store(level);
+        ResourceLocation deck = id("test/left_deck");
+        ResourceLocation cabin = id("test/left_cabin");
+        ResourceLocation floor = id("test/left_floor");
+        ResourceLocation bay = id("test/left_bay");
+        ResourceLocation walkway = id("test/left_walkway");
+        BoundingBox deckBox = box(base, 0, 0, 0, 2, 1, 2);
+        BoundingBox cabinBox = box(base, 0, 3, 0, 1, 3, 1);
+        BoundingBox around = box(base, 0, 0, 0, 5, 3, 2);
+        // The ship: a deck in an L, not the same turned, and a block of the walkway.
+        Set<BlockPos> hull = new HashSet<>();
+        for (int i = 0; i <= 2; i++) {
+            hull.add(base.offset(i, 0, 0));
+            hull.add(base.offset(0, 0, i));
+        }
+        hull.add(base.offset(3, 0, 0));
+        Set<BlockPos> dock = new HashSet<>(List.of(base.offset(3, 0, 1), base.offset(3, 0, 2)));
+        BlockPos.betweenClosed(base.offset(4, 0, 0), base.offset(5, 0, 2)).forEach(p -> dock.add(p.immutable()));
+        Set<BlockPos> went = new HashSet<>(hull);
+        BlockPos.betweenClosed(base.offset(0, 3, 0), base.offset(1, 3, 1)).forEach(p -> went.add(p.immutable()));
+        BlockPos pivot = base.offset(1, 0, 1);
+        BlockPos target = pivot.above();
+        List<BlockPos> landed = hull.stream()
+                .map(p -> Areas.map(p, pivot, target, Rotation.CLOCKWISE_90))
+                .toList();
+        try {
+            store.define(deck, "Deck");
+            store.define(cabin, "Cabin");
+            store.define(floor, "Dock Floor");
+            store.define(bay, "Dock Bay");
+            store.define(walkway, "Walkway");
+            store.assign(deck, deckBox);
+            store.assign(cabin, cabinBox);
+            store.assign(floor, box(base, 4, 0, 0, 5, 1, 2));
+            store.assign(bay, box(base, 4, 3, 0, 5, 3, 2));
+            store.assign(walkway, box(base, 3, 0, 0, 3, 0, 2));
+            // As the mover leaves it: the dock where it was, the ship where it went.
+            dock.forEach(p -> level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState()));
+            landed.forEach(p -> level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState()));
+
+            h.assertValueEqual(
+                    Areas.moved(level, around, went::contains, level, pivot, target, Rotation.CLOCKWISE_90),
+                    2,
+                    "the areas moved");
+            h.assertValueEqual(store.bounds(deck), Optional.of(turned(deckBox, pivot, target)), "the deck");
+            h.assertValueEqual(store.size(deck), 18, "the deck's blocks");
+            h.assertValueEqual(store.bounds(cabin), Optional.of(turned(cabinBox, pivot, target)), "the cabin");
+            h.assertValueEqual(store.bounds(floor), Optional.of(box(base, 4, 0, 0, 5, 1, 2)), "the dock's floor");
+            h.assertValueEqual(store.bounds(bay), Optional.of(box(base, 4, 3, 0, 5, 3, 2)), "the dock's bay");
+            h.assertValueEqual(store.bounds(walkway), Optional.of(box(base, 3, 0, 0, 3, 0, 2)), "the walkway");
+        } finally {
+            List.of(deck, cabin, floor, bay, walkway).forEach(store::remove);
+            dock.forEach(p -> level.removeBlock(p, false));
+            landed.forEach(p -> level.removeBlock(p, false));
+        }
+        h.succeed();
+    }
+
+    private static BoundingBox turned(BoundingBox box, BlockPos pivot, BlockPos target) {
+        return BoundingBox.fromCorners(
+                Areas.map(new BlockPos(box.minX(), box.minY(), box.minZ()), pivot, target, Rotation.CLOCKWISE_90),
+                Areas.map(new BlockPos(box.maxX(), box.maxY(), box.maxZ()), pivot, target, Rotation.CLOCKWISE_90));
     }
 
     /** {@code /ss13 area} draws an area, shows it, lists it and removes it. */

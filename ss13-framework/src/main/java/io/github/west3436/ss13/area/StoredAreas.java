@@ -14,12 +14,14 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.SectionPos;
@@ -269,7 +271,19 @@ public final class StoredAreas extends SavedData implements AreaStore {
 
     @Override
     public int move(BoundingBox box, ServerLevel to, BlockPos pivot, BlockPos target, Rotation rotation) {
+        return move(box, pos -> true, to, pivot, target, rotation);
+    }
+
+    @Override
+    public int move(
+            BoundingBox box,
+            Predicate<BlockPos> went,
+            ServerLevel to,
+            BlockPos pivot,
+            BlockPos target,
+            Rotation rotation) {
         Objects.requireNonNull(box, "box");
+        Objects.requireNonNull(went, "went");
         Objects.requireNonNull(to, "to");
         Objects.requireNonNull(pivot, "pivot");
         Objects.requireNonNull(target, "target");
@@ -284,6 +298,9 @@ public final class StoredAreas extends SavedData implements AreaStore {
             if (inside[i] > 0 && inside[i] == counts.getInt(i)) {
                 moving.add((short) i);
             }
+        }
+        if (!moving.isEmpty()) {
+            keepWhatStayed(moving, box, went, to, pivot, target, rotation);
         }
         if (moving.isEmpty()) {
             return 0;
@@ -346,6 +363,39 @@ public final class StoredAreas extends SavedData implements AreaStore {
             destination.fire(arrived);
         }
         return moving.size();
+    }
+
+    /**
+     * Drops from {@code moving} the areas that don't go with the blocks that went: those with a block
+     * left behind, and those none of whose blocks went. Air the mover didn't take tells nothing, as a
+     * mover seldom lists any.
+     */
+    private void keepWhatStayed(
+            Set<Short> moving,
+            BoundingBox box,
+            Predicate<BlockPos> went,
+            ServerLevel to,
+            BlockPos pivot,
+            BlockPos target,
+            Rotation rotation) {
+        Rotation back = Rotation.values()[(4 - rotation.ordinal()) % 4];
+        Set<Short> gone = new HashSet<>();
+        forEachCellIn(box, (x, y, z, value) -> {
+            if (!moving.contains(value)) {
+                return;
+            }
+            BlockPos pos = new BlockPos(x, y, z);
+            if (went.test(pos)) {
+                gone.add(value);
+            } else if (!level.getBlockState(pos).isAir()) {
+                // Unless the block there now is one that has just arrived, in a move that overlaps itself.
+                BlockPos came = Areas.map(pos, target, pivot, back);
+                if (to != level || !box.isInside(came) || !went.test(came)) {
+                    moving.remove(value);
+                }
+            }
+        });
+        moving.retainAll(gone);
     }
 
     /** An area arriving from another level: defined here, or merged with the one of its id. */
