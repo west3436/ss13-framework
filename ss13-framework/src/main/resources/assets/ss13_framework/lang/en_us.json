@@ -99,6 +99,8 @@
   "tag.item.ss13_framework.parts.tier_4": "Tier-4 Stock Parts",
   "tag.item.ss13_framework.cable_coils": "Cable Coils",
   "tag.item.ss13_framework.console_screens": "Console Screens",
+  "tag.item.ss13_framework.grants_vision.mesons": "Meson Vision",
+  "tag.item.ss13_framework.grants_vision.t_ray": "T-Ray Vision",
   "message.ss13_framework.construction.anchored": "You anchor the frame.",
   "message.ss13_framework.construction.unanchored": "You unanchor the frame.",
   "message.ss13_framework.construction.anchor_first": "Anchor the frame with a wrench first.",
