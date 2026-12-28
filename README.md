@@ -113,6 +113,10 @@ Each file's header shows how a mod calls it. The framework's own [`ci.yml`](.git
 
 A datapack can give the TGUI windows of all three mods its own textures and text colours: see [docs/window-skins.md](docs/window-skins.md).
 
+## Vision modes
+
+Mesons show a station's structure through walls, and the T-ray shows pipes and cables under floors. A mod gives them to its own goggles and scanners and says which of its blocks show: see [docs/vision-modes.md](docs/vision-modes.md).
+
 ## Goals
 
 - **One owner for shared items.** Machine frames, circuit boards, stock parts and tools are registered once, not by each mod.

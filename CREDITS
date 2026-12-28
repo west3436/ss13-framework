@@ -830,3 +830,51 @@ notes: A dev-only item model for a GameTest block.
 path: ss13-framework/src/gametest/resources/assets/ss13_framework/models/item/test_terminal_board.json
 origin: original
 notes: A dev-only item model for a GameTest item, from an existing texture.
+
+path: ss13-framework/src/main/resources/assets/ss13_framework/shaders/core/vision.json
+origin: original
+notes: The shader the vision modes are drawn with: its inputs.
+
+path: ss13-framework/src/main/resources/assets/ss13_framework/shaders/core/vision.vsh
+origin: original
+notes: The shader the vision modes are drawn with: its vertex stage.
+
+path: ss13-framework/src/main/resources/assets/ss13_framework/shaders/core/vision.fsh
+origin: original
+notes: The shader the vision modes are drawn with: its fragment stage.
+
+path: ss13-framework/src/gametest/resources/assets/ss13_framework/blockstates/test_pipe.json
+origin: original
+notes: A dev-only blockstate for a GameTest block.
+
+path: ss13-framework/src/gametest/resources/assets/ss13_framework/blockstates/test_cased_pipe.json
+origin: original
+notes: A dev-only blockstate for a GameTest block, with a vanilla model.
+
+path: ss13-framework/src/gametest/resources/assets/ss13_framework/models/block/test_pipe_center.json
+origin: original
+notes: A dev-only model for a GameTest block, from vanilla textures.
+
+path: ss13-framework/src/gametest/resources/assets/ss13_framework/models/block/test_pipe_arm.json
+origin: original
+notes: A dev-only model for a GameTest block, from vanilla textures.
+
+path: ss13-framework/src/gametest/resources/assets/ss13_framework/models/item/test_pipe.json
+origin: original
+notes: A dev-only item model for a GameTest block.
+
+path: ss13-framework/src/gametest/resources/assets/ss13_framework/models/item/test_cased_pipe.json
+origin: original
+notes: A dev-only item model for a GameTest block, from a vanilla model.
+
+path: ss13-framework/src/gametest/resources/assets/ss13_framework/models/item/test_t_ray_scanner.json
+origin: original
+notes: A dev-only item model for a GameTest item, from a vanilla texture.
+
+path: ss13-framework/src/gametest/resources/assets/ss13_framework/models/item/test_meson_goggles.json
+origin: original
+notes: A dev-only item model for a GameTest item, from a vanilla texture.
+
+path: ss13-framework/src/gametest/resources/assets/ss13_framework/models/item/test_switched_goggles.json
+origin: original
+notes: A dev-only item model for a GameTest item, from a vanilla texture.
