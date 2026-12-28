@@ -196,7 +196,14 @@ public final class Areas {
      */
     public static int moved(
             ServerLevel from, BoundingBox box, ServerLevel to, BlockPos pivot, BlockPos target, Rotation rotation) {
-        return moved(from, box, pos -> true, to, pivot, target, rotation);
+        Objects.requireNonNull(from, "from");
+        Objects.requireNonNull(box, "box");
+        Objects.requireNonNull(to, "to");
+        Objects.requireNonNull(pivot, "pivot");
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(rotation, "rotation");
+        Function<ServerLevel, AreaStore> installed = stores;
+        return installed == null ? 0 : installed.apply(from).move(box, to, pivot, target, rotation);
     }
 
     /**
