@@ -22,21 +22,21 @@ A mod nests both jars by jar-in-jar, with [ModDevGradle](https://github.com/neof
 ```groovy
 dependencies {
     // Compile against the mod, which brings the API with it.
-    implementation 'io.github.west3436:ss13-framework:0.3.4'
+    implementation 'io.github.west3436:ss13-framework:0.3.5'
 
     // Nest both. Start each range at the version you build against, and end it before the next
     // version that may break it: the next minor while the framework is 0.x, the next major from 1.0.
     jarJar('io.github.west3436:ss13-framework') {
         transitive = false
         version {
-            strictly '[0.3.4,0.4.0)'
-            prefer '0.3.4'
+            strictly '[0.3.5,0.4.0)'
+            prefer '0.3.5'
         }
     }
     jarJar('io.github.west3436:ss13-framework-api') {
         version {
-            strictly '[0.3.4,0.4.0)'
-            prefer '0.3.4'
+            strictly '[0.3.5,0.4.0)'
+            prefer '0.3.5'
         }
     }
 }
@@ -93,9 +93,9 @@ The mods share their build and CI through the framework rather than copying them
 plugins {
     id 'net.neoforged.moddev' version '2.0.148' apply false
     // They bring Spotless and com.vanniktech.maven.publish with them: don't name those here.
-    id 'io.github.west3436.ss13.conventions' version '0.3.4' apply false
-    id 'io.github.west3436.ss13.api' version '0.3.4' apply false
-    id 'io.github.west3436.ss13.credits' version '0.3.4' // checkCredits, run by check
+    id 'io.github.west3436.ss13.conventions' version '0.3.5' apply false
+    id 'io.github.west3436.ss13.api' version '0.3.5' apply false
+    id 'io.github.west3436.ss13.credits' version '0.3.5' // checkCredits, run by check
 }
 
 subprojects {
