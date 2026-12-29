@@ -1,6 +1,8 @@
 package io.github.west3436.ss13.construction;
 
+import io.github.west3436.ss13.api.console.ConsoleBlock;
 import io.github.west3436.ss13.api.construction.InstalledParts;
+import io.github.west3436.ss13.api.device.BlockMovers;
 import io.github.west3436.ss13.registry.FrameworkBlocks;
 import io.github.west3436.ss13.registry.FrameworkItems;
 import java.util.ArrayList;
@@ -8,6 +10,9 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -53,6 +58,34 @@ public final class FrameBlockEntity extends BlockEntity {
     void markBuilt() {
         built = true;
         contents = InstalledParts.EMPTY;
+    }
+
+    /**
+     * Grows a one-block computer frame saved before 0.3.1, which loads as the console's lower left
+     * block alone and is drawn as that quarter of it. On the next tick, once its chunk has loaded,
+     * the other three blocks go in where their spaces are free.
+     */
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel server && isLone(server)) {
+            MinecraftServer host = server.getServer();
+            host.tell(new TickTask(host.getTickCount() + 1, () -> {
+                if (!isRemoved()
+                        && server.getBlockEntity(worldPosition) == this
+                        && isLone(server)
+                        && !BlockMovers.isMoving(server, worldPosition)) {
+                    ConsoleBlock.completeConsole(server, worldPosition);
+                }
+            }));
+        }
+    }
+
+    /** Whether this is a console's block with none above it. That one is in the same chunk, so asking loads nothing. */
+    private boolean isLone(ServerLevel server) {
+        BlockState state = getBlockState();
+        return state.getBlock() instanceof ConsoleBlock
+                && !server.getBlockState(worldPosition.above()).is(state.getBlock());
     }
 
     /**

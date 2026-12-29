@@ -3,6 +3,7 @@ package io.github.west3436.ss13.gametest;
 import io.github.west3436.ss13.api.FrameworkApi;
 import io.github.west3436.ss13.api.console.ConsoleBlock;
 import io.github.west3436.ss13.api.console.ConsoleSide;
+import io.github.west3436.ss13.api.construction.InstalledParts;
 import io.github.west3436.ss13.construction.ComputerFrameBlock;
 import io.github.west3436.ss13.construction.FrameBlock;
 import io.github.west3436.ss13.construction.FrameBlockEntity;
@@ -206,6 +207,31 @@ public final class ConsoleTests {
             h.assertTrue(h.getBlockState(p).getValue(FrameBlock.ANCHORED), p + " isn't anchored with the rest");
         }
         h.succeed();
+    }
+
+    /** A one-block frame saved before 0.3.1 is whole soon after it loads, with what was in it. */
+    @GameTest(template = "empty")
+    public static void a_one_block_frame_from_before_consoles_grows_as_it_loads(GameTestHelper h) {
+        clear(h);
+        BlockState lone = FrameworkBlocks.COMPUTER_FRAME.get().state(FrameStage.BOARD, Direction.SOUTH);
+        h.setBlock(UR, Blocks.STONE);
+        h.setBlock(LL, lone);
+        h.runAfterDelay(5, () -> {
+            h.assertBlockState(LL, s -> s == lone, () -> "a frame with no room changed");
+            h.assertBlockState(LR, BlockState::isAir, () -> "the frame grew in part where it doesn't fit");
+            h.assertBlockState(UL, BlockState::isAir, () -> "the frame grew in part where it doesn't fit");
+
+            clear(h);
+            h.setBlock(LL, lone);
+            frame(h).setContents(new InstalledParts(new ItemStack(TestMachines.consoleBoard()), List.of()));
+        });
+        h.runAfterDelay(10, () -> {
+            assertFrame(h, FrameStage.BOARD, "the lone frame didn't grow by itself");
+            h.assertTrue(frame(h).contents().board().is(TestMachines.consoleBoard()), "the frame lost its board");
+            assertDropped(h, FrameworkItems.COMPUTER_FRAME.get(), 0);
+            assertDropped(h, TestMachines.consoleBoard(), 0);
+            h.succeed();
+        });
     }
 
     /** A computer that isn't a console, as from a mod before consoles, takes the lower left block. */

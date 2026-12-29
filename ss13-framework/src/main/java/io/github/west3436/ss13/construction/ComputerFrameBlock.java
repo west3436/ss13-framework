@@ -27,8 +27,9 @@ import net.minecraft.world.phys.BlockHitResult;
  * one's {@link FrameBlockEntity}; all four always show the same stage and anchoring.
  *
  * <p>A one-block computer frame saved before 0.3.1 loads as the console's lower left block alone.
- * It works as before; the first tool used on it adds the other three blocks if their spaces are
- * free.
+ * The other three blocks go in as it loads if their spaces are free ({@link
+ * FrameBlockEntity#onLoad}). Without the room it works as before, and the first tool used on it once
+ * there is room adds them.
  */
 public final class ComputerFrameBlock extends ConsoleBlock implements Frame {
     public static final MapCodec<ComputerFrameBlock> CODEC = simpleCodec(ComputerFrameBlock::new);
