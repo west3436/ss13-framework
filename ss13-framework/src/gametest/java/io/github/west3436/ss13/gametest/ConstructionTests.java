@@ -14,6 +14,7 @@ import io.github.west3436.ss13.construction.MachineFrameBlock;
 import io.github.west3436.ss13.registry.FrameworkBlocks;
 import io.github.west3436.ss13.registry.FrameworkComponents;
 import io.github.west3436.ss13.registry.FrameworkItems;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +23,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -263,6 +265,31 @@ public final class ConstructionTests {
         player.setGameMode(GameType.SURVIVAL);
         player.getInventory().clearContent();
         return player;
+    }
+
+    /** Swapping in a better part tells the player the names of the part taken out and the one put in. */
+    @GameTest(template = "empty")
+    public static void swapping_a_part_names_the_old_part_and_the_new_one(GameTestHelper h) {
+        List<Component> told = new ArrayList<>();
+        FakePlayer player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "ss13_swapper")) {
+            @Override
+            public void displayClientMessage(Component message, boolean actionBar) {
+                told.add(message);
+            }
+        };
+        player.setGameMode(GameType.SURVIVAL);
+        place(h, player, AT, new ItemStack(TestMachines.machine()));
+        use(h, player, AT, FrameworkItems.SCREWDRIVER.toStack());
+        told.clear();
+        use(h, player, AT, FrameworkItems.NANO_MANIPULATOR.toStack());
+        h.assertValueEqual(
+                told,
+                List.<Component>of(Component.translatable(
+                        "message.ss13_framework.construction.part_swapped",
+                        FrameworkItems.MICRO_MANIPULATOR.toStack().getHoverName(),
+                        FrameworkItems.NANO_MANIPULATOR.toStack().getHoverName())),
+                "what swapping the manipulator says");
+        h.succeed();
     }
 
     /** Uses an item on a block through the server's own use path, as a player's click does. */

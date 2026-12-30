@@ -7,6 +7,7 @@ import io.github.west3436.ss13.construction.ConstructionEvents;
 import io.github.west3436.ss13.device.Devices;
 import io.github.west3436.ss13.gravity.GravityEntities;
 import io.github.west3436.ss13.preset.PresetService;
+import io.github.west3436.ss13.registry.FrameworkAttachments;
 import io.github.west3436.ss13.registry.FrameworkBlocks;
 import io.github.west3436.ss13.registry.FrameworkComponents;
 import io.github.west3436.ss13.registry.FrameworkCreativeTab;
@@ -32,6 +33,7 @@ public final class Ss13Framework {
         GravityEntities.register(NeoForge.EVENT_BUS);
         FrameworkBlocks.register(modBus);
         FrameworkComponents.register(modBus);
+        FrameworkAttachments.register(modBus);
         FrameworkItems.register(modBus);
         ConstructionEvents.register(NeoForge.EVENT_BUS);
         FrameworkCreativeTab.register(modBus);

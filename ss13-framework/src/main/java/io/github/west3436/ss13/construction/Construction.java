@@ -514,17 +514,24 @@ public final class Construction {
     }
 
     /**
-     * Whether a tool used on a block is one construction takes on a built machine there, so the
-     * client can leave it to the server.
+     * Whether construction may take a use on a built machine, so the client leaves it to the server
+     * and doesn't go on to the item in the other hand. A part counts with the panel shut too, as the
+     * client doesn't know whether it is open.
      *
      * @param level the level
      * @param pos the position
-     * @param stack the tool
-     * @return true if the block is a built machine and the stack a screwdriver or crowbar
+     * @param stack the tool or part used
+     * @return true if the block is a built machine, and the stack a screwdriver, a crowbar, or a part
+     *     for a machine with a panel
      */
-    static boolean isMachineTool(Level level, BlockPos pos, ItemStack stack) {
-        return (stack.is(ToolTags.SCREWDRIVERS) || stack.is(ToolTags.CROWBARS))
-                && machineAt(level, pos).isPresent();
+    static boolean mayUseOnMachine(Level level, BlockPos pos, ItemStack stack) {
+        boolean tool = stack.is(ToolTags.SCREWDRIVERS) || stack.is(ToolTags.CROWBARS);
+        return machineAt(level, pos)
+                .filter(m -> tool
+                        || (m.board().frame() != FrameType.COMPUTER
+                                && (stack.is(PartTags.PARTS)
+                                        || m.board().parts().stream().anyMatch(r -> r.accepts(stack)))))
+                .isPresent();
     }
 
     /**
@@ -638,6 +645,8 @@ public final class Construction {
             return true;
         }
         ItemStack old = parts.get(worst);
+        // Both names now: handing the old part over, and using the new one up, empties their stacks.
+        Component oldName = old.getHoverName();
         Component name = stack.getHoverName();
         machine.holder().installParts(installed.withPart(worst, stack.copyWithCount(1)));
         stack.consume(1, player);
@@ -647,7 +656,7 @@ public final class Construction {
                 pos,
                 player,
                 SoundEvents.ITEM_FRAME_ADD_ITEM,
-                Component.translatable(MESSAGE + "part_swapped", old.getHoverName(), name));
+                Component.translatable(MESSAGE + "part_swapped", oldName, name));
         return true;
     }
 

@@ -62,7 +62,7 @@ public final class ConstructionEvents {
         Level level = event.getLevel();
         BlockPos pos = event.getPos();
         boolean taken = level.isClientSide
-                ? Construction.isMachineTool(level, pos, stack)
+                ? Construction.mayUseOnMachine(level, pos, stack)
                 : Construction.useOnMachine(level, pos, event.getEntity(), stack);
         if (taken) {
             event.setCanceled(true);

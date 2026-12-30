@@ -4,6 +4,7 @@ import io.github.west3436.ss13.api.structure.Dismantling;
 import io.github.west3436.ss13.api.structure.StructureTags;
 import io.github.west3436.ss13.api.tool.ToolTags;
 import io.github.west3436.ss13.api.tool.WeldingTool;
+import io.github.west3436.ss13.registry.FrameworkAttachments;
 import io.github.west3436.ss13.registry.FrameworkComponents;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -11,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -74,6 +76,12 @@ public class WelderItem extends Item {
     /** The fuel cutting a reinforced wall apart burns, in units. */
     public static final int REINFORCED_FUEL = 2;
 
+    /**
+     * How long after a use another one still counts as the same press of the button, in ticks,
+     * besides the player's lag. A button held down uses the item again every 4 ticks.
+     */
+    public static final int HELD_TICKS = 8;
+
     public WelderItem(Properties properties) {
         super(properties.stacksTo(1));
     }
@@ -111,6 +119,9 @@ public class WelderItem extends Item {
     /** Sparks at the wall while cutting; stops if the welder looks away or goes out. */
     @Override
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
+        if (entity instanceof Player player) {
+            markUsed(player);
+        }
         BlockHitResult hit = hit(entity);
         if (hit == null
                 || !isLit(stack)
@@ -178,10 +189,19 @@ public class WelderItem extends Item {
         return state.is(StructureTags.WALLS) ? state : null;
     }
 
-    /** Lights it, if it has fuel, or puts it out. */
+    /**
+     * Lights it, if it has fuel, or puts it out: once for each press of the button. While the button
+     * stays down after that, or after a cut, it does nothing.
+     */
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        boolean held = stillHeld(player);
+        markUsed(player);
+        if (held) {
+            // Consumed, so that the item in the other hand isn't used instead.
+            return InteractionResultHolder.consume(stack);
+        }
         boolean light = !isLit(stack);
         if (light && fuel(stack) == 0) {
             if (!level.isClientSide) {
@@ -200,6 +220,22 @@ public class WelderItem extends Item {
                     1.0F);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    /** Notes that the player is using a welder now. */
+    private static void markUsed(Player player) {
+        player.setData(FrameworkAttachments.WELDER_USED, player.level().getGameTime());
+    }
+
+    /**
+     * Whether a use comes from a button that has been down since the last one. The server's end of a
+     * cut reaches the player and the next use comes back, so their lag is added to the time allowed.
+     */
+    private static boolean stillHeld(Player player) {
+        long last = player.getData(FrameworkAttachments.WELDER_USED);
+        long now = player.level().getGameTime();
+        int lag = player instanceof ServerPlayer p && p.connection != null ? p.connection.latency() / 50 : 0;
+        return last <= now && last >= now - HELD_TICKS - lag;
     }
 
     /** A lit welder in a player's inventory burns its fuel. */
