@@ -285,7 +285,14 @@ public final class ToolTests {
 
         h.assertTrue(tool.weld(player, WelderItem.CAPACITY - 5), "didn't weld the rest");
         h.assertTrue(!tool.isLit(), "a dry welder stayed lit");
-        welder.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        // In another player's hand, as a use straight after the last counts as the same press.
+        Player other = h.makeMockPlayer(GameType.SURVIVAL);
+        other.setItemInHand(InteractionHand.MAIN_HAND, welder);
+        h.assertTrue(
+                !welder.use(h.getLevel(), other, InteractionHand.MAIN_HAND)
+                        .getResult()
+                        .consumesAction(),
+                "a dry welder was used");
         h.assertTrue(!tool.isLit(), "a dry welder lit");
         h.assertValueEqual(WelderItem.refuel(welder, 50), WelderItem.CAPACITY, "refuelled");
         h.succeed();

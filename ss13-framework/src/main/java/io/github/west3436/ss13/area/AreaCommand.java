@@ -137,16 +137,22 @@ public final class AreaCommand {
         List<Area> areas =
                 store.areas().stream().sorted(Comparator.comparing(Area::id)).toList();
         String level = source.getLevel().dimension().location().toString();
-        source.sendSuccess(() -> Component.literal(areas.size() + " stored areas in " + level), false);
+        source.sendSuccess(() -> Component.literal(count(areas.size(), "stored area") + " in " + level), false);
         for (Area area : areas) {
             int size = store.size(area.id());
             String where = store.bounds(area.id())
                     .map(b -> ", " + b.minX() + " " + b.minY() + " " + b.minZ() + " to " + b.maxX() + " " + b.maxY()
                             + " " + b.maxZ())
                     .orElse("");
-            source.sendSuccess(() -> Component.literal("  " + describe(area) + ": " + size + " blocks" + where), false);
+            source.sendSuccess(
+                    () -> Component.literal("  " + describe(area) + ": " + count(size, "block") + where), false);
         }
         return areas.size();
+    }
+
+    /** A number of things: "1 block", "2 blocks". */
+    private static String count(int n, String thing) {
+        return n + " " + thing + (n == 1 ? "" : "s");
     }
 
     /** Runs a change to the level's store, reporting what it did or why it couldn't. */

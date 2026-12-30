@@ -9,17 +9,20 @@ import io.github.west3436.ss13.api.area.Areas;
 import io.github.west3436.ss13.api.area.AreasChangedEvent;
 import io.github.west3436.ss13.area.StoredAreas;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -352,6 +355,61 @@ public final class AreaTests {
         return BoundingBox.fromCorners(
                 Areas.map(new BlockPos(box.minX(), box.minY(), box.minZ()), pivot, target, Rotation.CLOCKWISE_90),
                 Areas.map(new BlockPos(box.maxX(), box.maxY(), box.maxZ()), pivot, target, Rotation.CLOCKWISE_90));
+    }
+
+    /** {@code /ss13 area list} counts in words that fit: one block is "1 block", and two are "2 blocks". */
+    @GameTest(template = "empty")
+    public static void the_area_list_counts_one_block_and_two_blocks(GameTestHelper h) throws CommandSyntaxException {
+        ServerLevel level = h.getLevel();
+        List<String> said = new ArrayList<>();
+        CommandSource listener = new CommandSource() {
+            @Override
+            public void sendSystemMessage(Component message) {
+                said.add(message.getString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        CommandSourceStack source =
+                level.getServer().createCommandSourceStack().withLevel(level).withSource(listener);
+        BlockPos base = spot(6);
+        AreaStore store = Areas.store(level);
+        ResourceLocation one = id("test_list_one");
+        ResourceLocation two = id("test_list_two");
+        try {
+            store.define(one, "One");
+            store.define(two, "Two");
+            store.assign(one, BoundingBox.fromCorners(base, base));
+            store.assign(two, BoundingBox.fromCorners(base.east(3), base.east(4)));
+            int areas = level.getServer().getCommands().getDispatcher().execute("ss13 area list", source);
+            h.assertTrue(said.get(0).startsWith(areas + " stored areas in "), "the list starts: " + said.get(0));
+            h.assertTrue(line(said, one).contains(": 1 block,"), "one block: " + line(said, one));
+            h.assertTrue(line(said, two).contains(": 2 blocks,"), "two blocks: " + line(said, two));
+        } finally {
+            store.remove(one);
+            store.remove(two);
+        }
+        h.succeed();
+    }
+
+    private static String line(List<String> said, ResourceLocation area) {
+        return said.stream()
+                .filter(s -> s.contains(area.toString()))
+                .findFirst()
+                .orElse("no line for " + area + " in " + said);
     }
 
     /** {@code /ss13 area} draws an area, shows it, lists it and removes it. */

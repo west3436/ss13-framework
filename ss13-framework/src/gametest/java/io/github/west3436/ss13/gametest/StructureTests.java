@@ -130,6 +130,63 @@ public final class StructureTests {
         h.succeed();
     }
 
+    /**
+     * Holding the use button uses the welder again every 4 ticks. That lights it once, and leaves it
+     * lit for as long as the button is down; pressed again later, the button puts it out.
+     */
+    @GameTest(template = "empty")
+    public static void a_held_button_switches_the_welder_once(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, welder());
+        ItemStack welder = player.getMainHandItem();
+        int held = 6 * 4;
+        for (int tick = 0; tick <= held; tick += 4) {
+            int at = tick;
+            h.runAfterDelay(tick, () -> {
+                h.assertTrue(
+                        welder.use(level, player, InteractionHand.MAIN_HAND)
+                                .getResult()
+                                .consumesAction(),
+                        "the other hand's item is used after " + at + " ticks");
+                h.assertTrue(WelderItem.isLit(welder), "out after holding the button for " + at + " ticks");
+            });
+        }
+        h.runAfterDelay(held + WelderItem.HELD_TICKS + 1, () -> {
+            welder.use(level, player, InteractionHand.MAIN_HAND);
+            h.assertTrue(!WelderItem.isLit(welder), "a new press didn't put it out");
+            h.succeed();
+        });
+    }
+
+    /** A button still down when a cut ends, or when the welder is turned away, leaves the welder lit. */
+    @GameTest(template = "empty")
+    public static void a_button_held_past_a_cut_leaves_the_welder_lit(GameTestHelper h) {
+        BlockPos wall = new BlockPos(1, 2, 1);
+        h.setBlock(wall, Blocks.BRICKS);
+        ServerLevel level = h.getLevel();
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, welder());
+        ItemStack welder = player.getMainHandItem();
+        welder.use(level, player, InteractionHand.MAIN_HAND);
+        aim(h, player, wall);
+        h.runAfterDelay(WelderItem.WALL_TICKS, () -> {
+            // The last tick of a cut, and the use the held button sends next.
+            welder.onUseTick(level, player, 1);
+            welder.finishUsingItem(level, player);
+            h.assertBlockPresent(Blocks.AIR, wall);
+            welder.use(level, player, InteractionHand.MAIN_HAND);
+            h.assertTrue(WelderItem.isLit(welder), "holding the button past the cut put the welder out");
+        });
+        h.runAfterDelay(2 * WelderItem.WALL_TICKS, () -> {
+            // The wall is gone, so this is a cut the player has turned away from.
+            welder.onUseTick(level, player, 10);
+            welder.use(level, player, InteractionHand.MAIN_HAND);
+            h.assertTrue(WelderItem.isLit(welder), "turning away with the button down put the welder out");
+            h.succeed();
+        });
+    }
+
     /** A new welder. */
     private static ItemStack welder() {
         return new ItemStack(FrameworkItems.WELDER.get());
